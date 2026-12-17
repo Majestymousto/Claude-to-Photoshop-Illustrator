@@ -16,7 +16,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 | 1 | Convention SVG, lecture en arbre de calques, validateur, mode dégradé | ✅ Terminée |
 | 2 | 14 polices libres embarquées et rendu de chaque calque | ✅ Terminée |
 | 3 | Écriture du PSD : calques image, texte modifiable, formes vectorielles (couleur en un clic), groupes, opacité, fusion, verrouillage, ×1/×2/×3, 72/300 ppp | ✅ Terminée |
-| 4 | Export Illustrator (SVG nettoyé + script de calques) | ⏳ |
+| 4 | Export Illustrator : SVG nettoyé (groupes nommés, texte modifiable, rendu identique) + script `.jsx` qui transforme les groupes en calques | ✅ Terminée |
 | 5 | Rapport d'export et commande unique | ⏳ |
 | 5 bis | **Sens inverse** : importer un PSD existant, le faire retravailler par Claude, ressortir un PSD + un aperçu PNG | ⏳ |
 | 6 | Le skill (SKILL.md) | ⏳ |
