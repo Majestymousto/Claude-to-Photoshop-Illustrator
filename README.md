@@ -18,7 +18,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 | 3 | Écriture du PSD : calques image, texte modifiable, formes vectorielles (couleur en un clic), groupes, opacité, fusion, verrouillage, ×1/×2/×3, 72/300 ppp | ✅ Terminée |
 | 4 | Export Illustrator : SVG nettoyé (groupes nommés, texte modifiable, rendu identique) + script `.jsx` qui transforme les groupes en calques | ✅ Terminée |
 | 5 | Commande unique d'export (seulement les fichiers demandés) + rapport clair, script autonome sans installation | ✅ Terminée |
-| 5 bis | **Sens inverse** : importer un PSD existant, le faire retravailler par Claude, ressortir un PSD + un aperçu PNG | ⏳ |
+| 5 bis | **Sens inverse** : un PSD existant redevient un design modifiable (textes et formes modifiables, le reste en image), Claude le retravaille, on ressort un PSD + un aperçu | ✅ Terminée |
 | 6 | Le skill (SKILL.md) | ⏳ |
 | 7 | Tests et recette (Photopea, Photoshop, Illustrator, Inkscape, GIMP) | ⏳ |
 | 8–9 | Dépôt public, documentation et lancement | ⏳ |
@@ -39,9 +39,19 @@ Seulement ce que la personne demande, pour ne pas faire de travail inutile :
 - `nom-illustrator.svg` + `calques-illustrator.jsx` (si elle parle d'Illustrator) : texte modifiable, groupes changés en calques par le script
 - toujours : `nom-apercu.png` (aperçu) et `rapport.md` (ce qui est modifiable, ce qui est en image, les polices à installer)
 
-## Sens inverse (prévu)
+## Sens inverse : retravailler un PSD existant
 
 Donne un PSD à Claude et demande une modification (« change le prix », « fais une version story », « passe en rouge ») : le skill lit le PSD en calques, Claude le retravaille, et tu récupères un nouveau PSD à calques plus un aperçu PNG.
+
+- Les **textes** et les **formes de couleur unie** redeviennent modifiables.
+- Les photos, objets dynamiques et calques à effets sont repris **en image**, à leur place.
+- Une police absente est remplacée par la plus proche parmi les 14 polices embarquées (Arial → Inter, Times → Lora…), et le rapport le signale.
+- Les effets de calque (ombre, contour…) et les calques de réglage ne sont pas repris : le rapport le dit aussi.
+
+```bash
+node skill/design-to-psd/scripts/export.mjs import client.psd     # → client.svg à modifier + image d'origine + rapport
+node skill/design-to-psd/scripts/export.mjs client-import/client.svg --psd   # → nouveau PSD + aperçu
+```
 
 ## Comment ça marche
 
@@ -67,6 +77,7 @@ npm run build                                   # fabrique skill/design-to-psd/s
 node src/cli.mjs mon-design.svg --psd           # PSD + aperçu + rapport
 node src/cli.mjs mon-design.svg --illustrator   # SVG Illustrator + script de calques + aperçu + rapport
 node src/cli.mjs mon-design.svg --all --scale 2 # tout, en double résolution
+node src/cli.mjs import fichier.psd             # sens inverse : PSD → SVG modifiable
 node src/check.mjs examples/affiche-promo.svg   # vérifie un design et affiche ses calques
 node src/check.mjs mon-design.svg --json        # l'arbre des calques en JSON
 ```

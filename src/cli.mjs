@@ -11,6 +11,10 @@ import { validateSvg } from './validate.mjs';
 import { buildPsd } from './write-psd.mjs';
 import { buildIllustratorSvg } from './write-ai-svg.mjs';
 import { buildReport } from './report.mjs';
+import { importPsd } from './import-psd.mjs';
+import { buildImportReport, noteMessage } from './import-report.mjs';
+import { formatCheck } from './check-format.mjs';
+import { sceneToJSON } from './parse.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const first = (list) => list.find((p) => p && existsSync(p));
@@ -80,16 +84,58 @@ export async function runExport(opts) {
   return { ok: true, out, files, warnings: v.warnings, ms: Date.now() - t0 };
 }
 
+/** Reverse direction: PSD → convention SVG (to edit) + original image + preview + report. */
+export async function runImport(opts) {
+  const t0 = Date.now();
+  const assets = locateAssets();
+  const fonts = loadFonts(assets.fonts);
+  await initRenderer(readFileSync(assets.wasm), fonts.buffers);
+  const r = importPsd(new Uint8Array(readFileSync(opts.input)), { fontsList: fonts.list });
+  const v = validateSvg(r.svg, { fonts: fonts.list, lang: opts.lang });
+  const name = opts.name || basename(opts.input, extname(opts.input));
+  const out = resolve(opts.out || join(dirname(opts.input), `${name}-import`));
+  mkdirSync(out, { recursive: true });
+  const files = [];
+  const write = (f, data) => { writeFileSync(join(out, f), data); files.push(f); };
+  write(`${name}.svg`, r.svg);
+  if (r.composite) write(`${name}-original.png`, r.composite);
+  write(`${name}-apercu.png`, renderFull(r.svg).png);
+  files.push('import-rapport.md');
+  writeFileSync(join(out, 'import-rapport.md'), buildImportReport({ name, svgFile: `${name}.svg`, files, layers: r.layers, notes: r.notes, lang: opts.lang }));
+  return { ok: v.ok, out, files, errors: v.errors, notes: r.notes.map((n) => ({ ...n, message: noteMessage(n, opts.lang) })), ms: Date.now() - t0 };
+}
+
 const USAGE = `Utilisation : node export.mjs design.svg [--psd] [--illustrator] [--out dossier] [--scale 1|2|3] [--dpi 72|300] [--lang fr|en]
   --psd          fabrique le PSD (Photoshop, Photopea)
   --illustrator  fabrique le SVG Illustrator + le script de calques
-  sans les deux : seulement l'aperçu PNG et le rapport (vérification rapide)`;
+  sans les deux : seulement l'aperçu PNG et le rapport (vérification rapide)
+Vérifier un design : node export.mjs check design.svg [--json]
+Sens inverse : node export.mjs import fichier.psd [--out dossier] [--lang fr|en]
+  → un SVG à modifier, l'image d'origine, un aperçu et un rapport`;
 
 export async function main(argv) {
+  const importMode = argv[0] === 'import';
+  const checkMode = argv[0] === 'check';
+  if (importMode || checkMode) argv = argv.slice(1);
   let o;
   try { o = parseArgs(argv); } catch (e) { console.error(e.message + '\n' + USAGE); return 2; }
   if (o.help || !o.input) { console.log(USAGE); return o.help ? 0 : 2; }
   if (!existsSync(o.input)) { console.error(`Fichier introuvable : ${o.input}`); return 2; }
+  if (checkMode) {
+    const fonts = loadFonts(locateAssets().fonts, { withBuffers: false });
+    const res = validateSvg(readFileSync(o.input, 'utf8'), { fonts: fonts.list, lang: o.lang });
+    console.log(o.json ? JSON.stringify({ ok: res.ok, errors: res.errors, warnings: res.warnings, scene: res.scene && sceneToJSON(res.scene) }, null, 2) : formatCheck(res, o.input, o.lang));
+    return res.ok ? 0 : 1;
+  }
+  if (importMode) {
+    const r = await runImport(o);
+    if (o.json) { console.log(JSON.stringify(r, null, 2)); return r.ok ? 0 : 1; }
+    console.log(`${o.lang === 'en' ? 'Imported' : 'Importé'} (${r.ms} ms) → ${r.out}`);
+    for (const f of r.files) console.log(`  ${f}`);
+    for (const n of r.notes) console.log(`  ! ${n.layer} : ${n.message}`);
+    for (const e of r.errors) console.log(`  ✘ ${e.message}`);
+    return r.ok ? 0 : 1;
+  }
   const r = await runExport(o);
   if (o.json) { console.log(JSON.stringify({ ...r, errors: r.errors?.map(({ code, message, line }) => ({ code, message, line })), warnings: r.warnings?.map(({ code, message }) => ({ code, message })) }, null, 2)); return r.ok ? 0 : 1; }
   if (!r.ok) {

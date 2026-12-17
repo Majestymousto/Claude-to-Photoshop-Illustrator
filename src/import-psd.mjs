@@ -1,0 +1,246 @@
+// P5 bis — Reverse direction: an existing PSD → an SVG that follows the convention,
+// so Claude can edit it and export a new PSD (+ preview) with the usual command.
+//  - text layers  → <text> (editable again), font mapped to an embedded font
+//  - vector shape layers with a flat colour → <path> (editable again)
+//  - groups → groups; opacity, blend mode, hidden state kept
+//  - everything else (photos, smart objects, layers with effects…) → embedded PNG image
+import { readPsd, initializeCanvas } from 'ag-psd';
+
+// No canvas in Node: ag-psd only needs plain image buffers when reading with useImageData.
+const noCanvas = () => { throw new Error('canvas not available'); };
+const plainImageData = (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) });
+import { encodePng } from './png.mjs';
+
+const BLEND_BACK = {
+  normal: 'normal', multiply: 'multiply', screen: 'screen', overlay: 'overlay', darken: 'darken', lighten: 'lighten',
+  'color dodge': 'color-dodge', 'color burn': 'color-burn', 'hard light': 'hard-light', 'soft light': 'soft-light',
+  difference: 'difference', exclusion: 'exclusion', hue: 'hue', saturation: 'saturation', color: 'color', luminosity: 'luminosity',
+};
+const JUSTIFY_BACK = { left: 'start', center: 'middle', right: 'end' };
+const WEIGHT_WORDS = [
+  [/thin|hairline/i, 100], [/extra ?light|ultra ?light/i, 200], [/light/i, 300], [/medium/i, 500],
+  [/semi ?bold|demi ?bold/i, 600], [/extra ?bold|ultra ?bold/i, 800], [/black|heavy/i, 900], [/bold/i, 700],
+];
+
+/**
+ * @param {Uint8Array} buffer PSD bytes
+ * @param {{ fontsList: any[], lang?: 'fr'|'en' }} opts
+ * @returns {{ svg: string, width: number, height: number, composite: Buffer|null, notes: object[], layers: object[] }}
+ */
+export function importPsd(buffer, { fontsList, defaultFamily = 'Montserrat' } = {}) {
+  initializeCanvas(noCanvas, plainImageData);
+  const psd = readPsd(buffer, { useImageData: true, skipThumbnail: true, skipLinkedFilesData: true });
+  const W = psd.width, H = psd.height;
+  const notes = [];     // { layer, code, detail }
+  const summary = [];   // { name, depth, kind, reason? }
+  const usedNames = new Set();
+  const uniqueName = (raw) => {
+    let base = String(raw || 'Calque').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Calque';
+    let n = base, i = 2;
+    while (usedNames.has(n.toLowerCase())) n = `${base} ${i++}`;
+    usedNames.add(n.toLowerCase());
+    return n;
+  };
+
+  const layerOut = (l, depth, siblings, index) => {
+    const name = uniqueName(l.name);
+    const attrs = [`data-layer="${xml(name)}"`];
+    if (l.hidden) attrs.push('display="none"');
+    if (l.opacity !== undefined && l.opacity < 1) attrs.push(`opacity="${round(l.opacity, 2)}"`);
+    const blend = BLEND_BACK[l.blendMode] || 'normal';
+    if (blend !== 'normal') attrs.push(`style="mix-blend-mode:${blend}"`);
+    if (l.protected?.position || l.protected?.composite) attrs.push('data-locked="true"');
+    const note = (code, detail) => notes.push({ layer: name, code, ...(detail ? { detail } : {}) });
+
+    if (hasActiveEffects(l.effects)) note('EFFECTS_DROPPED');
+    if (l.adjustment) { note('ADJUSTMENT_SKIPPED'); summary.push({ name, depth, kind: 'skipped' }); return ''; }
+
+    if (l.children) {
+      summary.push({ name, depth, kind: 'group' });
+      const inner = l.children.map((c, i) => layerOut(c, depth + 1, l.children, i)).join('');
+      return `\n<g ${attrs.join(' ')} data-type="group">${inner}\n</g>`;
+    }
+    if (l.text && l.text.text?.trim()) {
+      const t = textToSvg(l.text, fontsList, defaultFamily, (code, d) => note(code, d));
+      if (t) { summary.push({ name, depth, kind: 'text' }); return `\n<g ${attrs.join(' ')} data-type="text">${t}</g>`; }
+    }
+    if (l.vectorMask && !l.clipping && !l.vectorMask.invert && l.vectorFill?.type === 'color' && !l.vectorStroke?.strokeEnabled) {
+      const d = vectorToPath(l.vectorMask.paths || []);
+      if (d) {
+        summary.push({ name, depth, kind: 'shape' });
+        return `\n<g ${attrs.join(' ')} data-type="shape"><path d="${d}" fill="${hex(l.vectorFill.color)}"${evenOdd(l.vectorMask.paths) ? ' fill-rule="evenodd"' : ''}/></g>`;
+      }
+    }
+    // Solid colour fill layer without vector mask → full-canvas rectangle.
+    if (!l.vectorMask && !l.clipping && l.vectorFill?.type === 'color' && !l.mask) {
+      summary.push({ name, depth, kind: 'shape' });
+      return `\n<g ${attrs.join(' ')} data-type="shape"><rect width="${W}" height="${H}" fill="${hex(l.vectorFill.color)}"/></g>`;
+    }
+    // Pixels.
+    const img = pixelsOf(l, siblings, index);
+    if (!img) { note('EMPTY_LAYER'); summary.push({ name, depth, kind: 'skipped' }); return ''; }
+    const reason = l.placedLayer ? 'smart-object' : l.text ? 'text-unsupported' : l.vectorMask ? 'complex-shape' : 'pixels';
+    summary.push({ name, depth, kind: 'image', reason });
+    if (l.clipping) note('CLIPPING_APPLIED');
+    const png = encodePng(img.width, img.height, img.data).toString('base64');
+    return `\n<g ${attrs.join(' ')} data-type="image"><image x="${img.left}" y="${img.top}" width="${img.width}" height="${img.height}" href="data:image/png;base64,${png}"/></g>`;
+  };
+
+  const top = psd.children || [];
+  let body = top.map((l, i) => layerOut(l, 0, top, i)).join('');
+  // The convention wants a background first: use the bottom layer if it fits, otherwise add a transparent one.
+  if (/^\n<g data-layer="[^"]*"( display="none")?( opacity="[^"]*")?[^>]*data-type="(image|shape)"/.test(body)) {
+    body = body.replace(/data-type="(image|shape)"/, 'data-type="background"');
+    const first = summary.find((s) => s.depth === 0 && s.kind !== 'skipped');
+    if (first) first.background = true;
+  } else {
+    const n = uniqueName('Fond');
+    body = `\n<g data-layer="${xml(n)}" data-type="background"><rect width="${W}" height="${H}" fill="#FFFFFF" fill-opacity="0"/></g>` + body;
+    summary.unshift({ name: n, depth: 0, kind: 'shape', background: true, added: true });
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${body}\n</svg>\n`;
+  const composite = psd.imageData ? encodePng(W, H, psd.imageData.data) : null;
+  return { svg, width: W, height: H, composite, compositePixels: psd.imageData?.data ?? null, notes, layers: summary };
+}
+
+function hasActiveEffects(fx) {
+  if (!fx || fx.disabled) return false;
+  return Object.values(fx).some((e) => (Array.isArray(e) ? e : [e]).some((x) => x && typeof x === 'object' && x.enabled === true));
+}
+
+// ---------- text ----------
+function textToSvg(t, fontsList, defaultFamily, note) {
+  const style = { ...(t.style || {}), ...(t.styleRuns?.[0]?.style || {}) };
+  const ps = style.font?.name || '';
+  const font = mapFont(ps, fontsList, defaultFamily);
+  if (font.replaced) note('FONT_REPLACED', { from: ps || '?', to: `${font.family} ${font.weight}` });
+  if (t.styleRuns && t.styleRuns.length > 1) {
+    const sizes = new Set(t.styleRuns.map((r) => r.style?.fontSize).filter(Boolean));
+    const fonts = new Set(t.styleRuns.map((r) => r.style?.font?.name).filter(Boolean));
+    const colours = new Set(t.styleRuns.map((r) => r.style?.fillColor && hex(r.style.fillColor)).filter(Boolean));
+    if (sizes.size > 1 || fonts.size > 1 || colours.size > 1) note('TEXT_STYLES_MERGED');
+  }
+  const [a, b, c, d, tx, ty] = t.transform || [1, 0, 0, 1, 0, 0];
+  const uniform = Math.abs(b) < 1e-6 && Math.abs(c) < 1e-6 && Math.abs(a - d) < 1e-6 && a > 0;
+  const k = uniform ? a : 1;
+  const size = (style.fontSize || 12) * k;
+  const leading = (style.autoLeading === false && style.leading ? style.leading : (style.fontSize || 12) * 1.2) * k;
+  const justification = t.paragraphStyle?.justification || t.paragraphStyleRuns?.[0]?.style?.justification || 'left';
+  const anchor = JUSTIFY_BACK[justification] || 'start';
+  const lines = String(t.text).replace(/\r\n?/g, '\n').split('\n');
+  let x = 0, y = 0;
+  if (t.shapeType === 'box' && t.boxBounds) {
+    const [bl, bt, br] = t.boxBounds;
+    x = anchor === 'middle' ? (bl + br) / 2 : anchor === 'end' ? br : bl;
+    y = bt + (style.fontSize || 12) * 0.9;
+    note('BOX_TEXT_APPROX');
+  }
+  let px, py, wrap = '';
+  if (uniform) { px = tx + x * k; py = ty + y * k; }
+  else { px = x; py = y; wrap = ` transform="matrix(${[a, b, c, d, tx, ty].map((v) => round(v, 4)).join(' ')})"`; }
+  const fill = style.fillColor ? hex(style.fillColor) : '#000000';
+  const attrs = [
+    `x="${round(px)}"`, `y="${round(py)}"`, `font-family="${xml(font.family)}"`, `font-size="${round(size)}"`,
+    ...(font.weight !== 400 ? [`font-weight="${font.weight}"`] : []),
+    ...(font.style === 'italic' || style.fauxItalic ? ['font-style="italic"'] : []),
+    ...(anchor !== 'start' ? [`text-anchor="${anchor}"`] : []),
+    `fill="${fill}"`,
+    ...(style.tracking ? [`letter-spacing="${round((style.tracking / 1000) * size, 2)}"`] : []),
+    ...(t.orientation === 'vertical' ? [] : []),
+  ];
+  if (t.orientation === 'vertical') note('VERTICAL_TEXT');
+  const content = lines.length === 1
+    ? xml(lines[0])
+    : lines.map((ln, i) => `<tspan x="${round(px)}" ${i ? `dy="${round(leading)}"` : ''}>${xml(ln || ' ')}</tspan>`).join('');
+  return `<text ${attrs.join(' ')}${wrap}>${content}</text>`;
+}
+
+/** PostScript name from the PSD → an embedded font (same face, same family, or the default family). */
+export function mapFont(ps, list, defaultFamily = 'Montserrat') {
+  const exact = list.find((f) => f.postscript.toLowerCase() === String(ps).toLowerCase());
+  if (exact) return { family: exact.family, weight: exact.weight, style: exact.style, replaced: false };
+  const [fam = '', sub = ''] = String(ps).split('-');
+  const weight = (WEIGHT_WORDS.find(([re]) => re.test(sub)) || [, 400])[1];
+  const style = /italic|oblique/i.test(sub) ? 'italic' : 'normal';
+  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const sameFamily = list.filter((f) => norm(f.family) === norm(fam) || norm(f.postscript.split('-')[0]) === norm(fam));
+  const pool = sameFamily.length ? sameFamily : list.filter((f) => f.family === lookAlike(ps, defaultFamily));
+  const best = pool.slice().sort((p, q) => Math.abs(p.weight - weight) - Math.abs(q.weight - weight))[0] || list[0];
+  return { family: best.family, weight: best.weight, style, replaced: !sameFamily.length || best.weight !== weight };
+}
+
+/** Closest embedded family for a font we do not have, from the look of its name. */
+function lookAlike(ps, defaultFamily) {
+  const n = String(ps);
+  if (/script|brush|hand|signature|vibes|calligraph/i.test(n)) return 'Dancing Script';
+  if (/impact|compressed|condensed|bebas|league ?gothic/i.test(n)) return 'Oswald';
+  if (/didot|bodoni|playfair|display ?serif/i.test(n)) return 'Playfair Display';
+  if (/times|georgia|garamond|serif|baskerville|minion|caslon|cambria|merriweather/i.test(n) && !/sans/i.test(n)) return 'Lora';
+  if (/arial|helvetica|inter|roboto|segoe|sf ?pro|san ?francisco|open ?sans|verdana|tahoma|myriad|frutiger|univers/i.test(n)) return 'Inter';
+  return defaultFamily;
+}
+
+// ---------- vectors ----------
+function vectorToPath(paths) {
+  if (!paths.length) return '';
+  if (paths.some((p) => p.operation && p.operation !== 'combine')) return ''; // subtract/intersect/xor: keep as image
+  const P = (x, y) => `${round(x)} ${round(y)}`;
+  let d = '';
+  for (const p of paths) {
+    const k = p.knots || [];
+    if (k.length < 2) continue;
+    d += `M${P(k[0].points[2], k[0].points[3])}`;
+    const n = p.open ? k.length - 1 : k.length;
+    for (let i = 0; i < n; i++) {
+      const a = k[i].points, b = k[(i + 1) % k.length].points;
+      const straight = a[4] === a[2] && a[5] === a[3] && b[0] === b[2] && b[1] === b[3];
+      d += straight ? `L${P(b[2], b[3])}` : `C${P(a[4], a[5])} ${P(b[0], b[1])} ${P(b[2], b[3])}`;
+    }
+    if (!p.open) d += 'Z';
+  }
+  return d;
+}
+const evenOdd = (paths) => paths.some((p) => p.fillRule === 'even-odd');
+
+// ---------- pixels ----------
+function pixelsOf(l, siblings, index) {
+  const src = l.imageData;
+  if (!src || !src.width || !src.height) return null;
+  const width = src.width, height = src.height, left = l.left || 0, top = l.top || 0;
+  const data = new Uint8Array(src.data);
+  // Layer mask.
+  const m = l.mask;
+  if (m && !m.disabled && m.imageData) {
+    const mw = m.imageData.width, mh = m.imageData.height, ml = m.left || 0, mt = m.top || 0, def = m.defaultColor ?? 255;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const X = left + x - ml, Y = top + y - mt;
+      const v = X >= 0 && Y >= 0 && X < mw && Y < mh ? m.imageData.data[(Y * mw + X) * 4] : def;
+      const i = (y * width + x) * 4 + 3;
+      data[i] = Math.round((data[i] * v) / 255);
+    }
+  }
+  // Clipping mask: keep only where the base layer (first non-clipped layer below) has pixels.
+  if (l.clipping) {
+    let j = index - 1;
+    while (j >= 0 && siblings[j].clipping) j--;
+    const base = j >= 0 ? siblings[j] : null;
+    const bd = base?.imageData;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      let a = 0;
+      if (bd) {
+        const X = left + x - (base.left || 0), Y = top + y - (base.top || 0);
+        if (X >= 0 && Y >= 0 && X < bd.width && Y < bd.height) a = bd.data[(Y * bd.width + X) * 4 + 3];
+      }
+      const i = (y * width + x) * 4 + 3;
+      data[i] = Math.round((data[i] * a) / 255);
+    }
+  }
+  let any = false;
+  for (let i = 3; i < data.length; i += 4) if (data[i]) { any = true; break; }
+  return any ? { left, top, width, height, data } : null;
+}
+
+// ---------- helpers ----------
+const round = (v, n = 2) => Number(Number(v).toFixed(n));
+const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
