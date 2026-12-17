@@ -1,0 +1,64 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Tests automatiques (structure, texte, fidélité, validateur, hors ligne, taille et temps)
+        run: npm test
+
+  skill-a-jour:
+    name: Script du skill à jour
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Reconstruire export.mjs et vérifier qu'il est identique à celui du dépôt
+        run: |
+          npm run build
+          git diff --exit-code -- skill/design-to-psd/scripts/ || (echo "Lance « npm run build » et commite skill/design-to-psd/scripts/" && exit 1)
+      - name: Exemples identiques dans le skill
+        run: diff -r examples skill/design-to-psd/examples
+
+  psd-tools:
+    name: Relecture des PSD avec psd-tools
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install psd-tools
+      - name: Exporter les 10 designs (script autonome, sans npm install)
+        run: for f in examples/*.svg; do node skill/design-to-psd/scripts/export.mjs "$f" --all --out exports; done
+      - run: python scripts/verifier-psd-tools.py exports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exports
+          path: exports

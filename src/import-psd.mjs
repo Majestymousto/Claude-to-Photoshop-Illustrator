@@ -22,14 +22,19 @@ const WEIGHT_WORDS = [
   [/semi ?bold|demi ?bold/i, 600], [/extra ?bold|ultra ?bold/i, 800], [/black|heavy/i, 900], [/bold/i, 700],
 ];
 
+/** Reads a PSD with plain pixel buffers (no canvas in Node). */
+export function readPsdNoCanvas(buffer, opts = {}) {
+  initializeCanvas(noCanvas, plainImageData);
+  return readPsd(buffer, { useImageData: true, skipThumbnail: true, ...opts });
+}
+
 /**
  * @param {Uint8Array} buffer PSD bytes
  * @param {{ fontsList: any[], lang?: 'fr'|'en' }} opts
  * @returns {{ svg: string, width: number, height: number, composite: Buffer|null, notes: object[], layers: object[] }}
  */
 export function importPsd(buffer, { fontsList, defaultFamily = 'Montserrat' } = {}) {
-  initializeCanvas(noCanvas, plainImageData);
-  const psd = readPsd(buffer, { useImageData: true, skipThumbnail: true, skipLinkedFilesData: true });
+  const psd = readPsdNoCanvas(buffer, { skipLinkedFilesData: true });
   const W = psd.width, H = psd.height;
   const notes = [];     // { layer, code, detail }
   const summary = [];   // { name, depth, kind, reason? }

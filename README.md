@@ -1,5 +1,7 @@
 # design-to-psd
 
+[![Tests](https://github.com/Majestymousto/skill-claude-psd/actions/workflows/tests.yml/badge.svg)](https://github.com/Majestymousto/skill-claude-psd/actions/workflows/tests.yml)
+
 **Transforme un design fait avec Claude en PSD à calques pour Photoshop, et en SVG pour Illustrator.**
 
 Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story, miniature YouTube, carte de visite…) et tu reçois un PSD propre : chaque élément est un calque bien nommé (« Titre », « Prix », « Photo produit »), le texte reste du texte modifiable, et les couleurs des formes se changent en un clic.
@@ -20,7 +22,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 | 5 | Commande unique d'export (seulement les fichiers demandés) + rapport clair, script autonome sans installation | ✅ Terminée |
 | 5 bis | **Sens inverse** : un PSD existant redevient un design modifiable (textes et formes modifiables, le reste en image), Claude le retravaille, on ressort un PSD + un aperçu | ✅ Terminée |
 | 6 | Le skill : SKILL.md, limites, 10 designs d'exemple, installation par commande | ✅ Terminée |
-| 7 | Tests et recette (Photopea, Photoshop, Illustrator, Inkscape, GIMP) | ⏳ |
+| 7 | Tests automatiques à chaque commit (structure, textes, fidélité, validateur, hors ligne, taille et temps, relecture psd-tools) + grille de recette manuelle | ✅ Terminée |
 | 8–9 | Dépôt public, documentation et lancement | ⏳ |
 
 ### Ce qui est déjà prouvé (phase 0)
@@ -106,6 +108,8 @@ node src/cli.mjs import fichier.psd             # sens inverse : PSD → SVG mod
 node src/check.mjs examples/01-affiche-promo.svg # vérifie un design et affiche ses calques
 node src/check.mjs mon-design.svg --json        # l'arbre des calques en JSON
 ```
+
+Les tests tournent automatiquement sur GitHub (Node 18, 20 et 22) à chaque commit. La recette manuelle dans les logiciels est dans [docs/recette.md](docs/recette.md).
 
 Le validateur explique chaque erreur en clair (français ou anglais, option `--lang en`), par exemple :
 
