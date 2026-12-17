@@ -1,19 +1,20 @@
 {
   "name": "design-to-psd",
-  "version": "0.1.0",
+  "version": "0.6.0",
   "private": true,
   "description": "design-to-psd : skill communautaire (non officiel) qui exporte un design SVG en PSD à calques et en SVG pour Illustrator",
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "test": "node --test tests/phase1.test.mjs tests/phase2.test.mjs tests/phase3.test.mjs tests/phase4.test.mjs tests/phase5.test.mjs tests/phase5bis.test.mjs",
+    "test": "node --test tests/phase1.test.mjs tests/phase2.test.mjs tests/phase3.test.mjs tests/phase4.test.mjs tests/phase5.test.mjs tests/phase5bis.test.mjs tests/phase6.test.mjs",
     "check": "node src/check.mjs",
     "spike:rendu": "node spikes/rendu-calque.mjs",
     "spike:texte": "node spikes/psd-texte.mjs",
     "spike:forme": "node spikes/forme.mjs",
     "build:sonde": "esbuild sonde-src/sonde.mjs --bundle --platform=node --format=esm --minify --outfile=build/design-to-psd-sonde/scripts/sonde.mjs --banner:js=\"import{createRequire as __cr}from'module';const require=__cr(import.meta.url);\"",
     "build": "node scripts/build.mjs",
-    "export": "node src/cli.mjs"
+    "export": "node src/cli.mjs",
+    "exemples": "node scripts/exemples.mjs && cp examples/*.svg skill/design-to-psd/examples/"
   },
   "dependencies": {
     "@resvg/resvg-wasm": "2.6.2",

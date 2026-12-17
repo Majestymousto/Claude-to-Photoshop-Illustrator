@@ -84,10 +84,11 @@ export function buildPsd(scene, svgText, { scale = 1, dpi = 72, vectorShapes = t
 
 function imageReason(layer) {
   if (layer.type === 'image') return 'image';
+  if (layer.shape && layer.shape.fills.some((f) => /^url\(/i.test(f))) return 'gradient';
   if (layer.effects?.length) return 'effects';
   if (layer.shape?.hasStroke) return 'stroke';
   if (layer.shape && layer.shape.fills.length > 1) return 'several-colours';
-  if (layer.shape && layer.shape.fills.some((f) => /^url\(/i.test(f))) return 'gradient';
+  if (layer.node && /opacity/.test(String(layer.node.toString?.() || ''))) return 'transparency';
   return 'complex';
 }
 

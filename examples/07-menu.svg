@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1754" viewBox="0 0 1240 1754">
+<g data-layer="Fond" data-type="background"><rect width="1240" height="1754" fill="#1C1C1C"/></g>
+  <g data-layer="Titre" data-type="text"><text x="620" y="200" font-family="Playfair Display" font-weight="700" font-size="110" fill="#D4AF37" text-anchor="middle">Menu</text></g>
+  <g data-layer="Filet" data-type="shape"><rect x="420" y="250" width="400" height="4" fill="#D4AF37"/></g>
+  <g data-layer="Entrées" data-type="group">
+    <g data-layer="Titre entrées" data-type="text"><text x="160" y="420" font-family="Playfair Display" font-size="60" fill="#D4AF37">Entrées</text></g>
+    <g data-layer="Salade d’avocat" data-type="text"><text x="160" y="520" font-family="Lato" font-size="44" fill="#EEEEEE">Salade d’avocat</text></g>
+    <g data-layer="Prix Salade d’avocat" data-type="text"><text x="1080" y="520" font-family="Lato" font-weight="700" font-size="44" fill="#EEEEEE" text-anchor="end">2 000 F</text></g>
+    <g data-layer="Nems maison" data-type="text"><text x="160" y="610" font-family="Lato" font-size="44" fill="#EEEEEE">Nems maison</text></g>
+    <g data-layer="Prix Nems maison" data-type="text"><text x="1080" y="610" font-family="Lato" font-weight="700" font-size="44" fill="#EEEEEE" text-anchor="end">2 500 F</text></g>
+    <g data-layer="Soupe de poisson" data-type="text"><text x="160" y="700" font-family="Lato" font-size="44" fill="#EEEEEE">Soupe de poisson</text></g>
+    <g data-layer="Prix Soupe de poisson" data-type="text"><text x="1080" y="700" font-family="Lato" font-weight="700" font-size="44" fill="#EEEEEE" text-anchor="end">3 000 F</text></g>
+  </g>
+  <g data-layer="Plats" data-type="group">
+    <g data-layer="Titre plats" data-type="text"><text x="160" y="850" font-family="Playfair Display" font-size="60" fill="#D4AF37">Plats</text></g>
+    <g data-layer="Thiéboudienne" data-type="text"><text x="160" y="950" font-family="Lato" font-size="44" fill="#EEEEEE">Thiéboudienne</text></g>
+    <g data-layer="Prix Thiéboudienne" data-type="text"><text x="1080" y="950" font-family="Lato" font-weight="700" font-size="44" fill="#EEEEEE" text-anchor="end">3 500 F</text></g>
+    <g data-layer="Poulet yassa" data-type="text"><text x="160" y="1040" font-family="Lato" font-size="44" fill="#EEEEEE">Poulet yassa</text></g>
+    <g data-layer="Prix Poulet yassa" data-type="text"><text x="1080" y="1040" font-family="Lato" font-weight="700" font-size="44" fill="#EEEEEE" text-anchor="end">3 000 F</text></g>
+    <g data-layer="Brochettes" data-type="text"><text x="160" y="1130" font-family="Lato" font-size="44" fill="#EEEEEE">Brochettes</text></g>
+    <g data-layer="Prix Brochettes" data-type="text"><text x="1080" y="1130" font-family="Lato" font-weight="700" font-size="44" fill="#EEEEEE" text-anchor="end">4 000 F</text></g>
+  </g>
+  <g data-layer="Desserts" data-type="group">
+    <g data-layer="Titre desserts" data-type="text"><text x="160" y="1280" font-family="Playfair Display" font-size="60" fill="#D4AF37">Desserts</text></g>
+    <g data-layer="Thiakry" data-type="text"><text x="160" y="1380" font-family="Lato" font-size="44" fill="#EEEEEE">Thiakry</text></g>
+    <g data-layer="Prix Thiakry" data-type="text"><text x="1080" y="1380" font-family="Lato" font-weight="700" font-size="44" fill="#EEEEEE" text-anchor="end">1 500 F</text></g>
+    <g data-layer="Salade de fruits" data-type="text"><text x="160" y="1470" font-family="Lato" font-size="44" fill="#EEEEEE">Salade de fruits</text></g>
+    <g data-layer="Prix Salade de fruits" data-type="text"><text x="1080" y="1470" font-family="Lato" font-weight="700" font-size="44" fill="#EEEEEE" text-anchor="end">1 500 F</text></g>
+    <g data-layer="Beignets" data-type="text"><text x="160" y="1560" font-family="Lato" font-size="44" fill="#EEEEEE">Beignets</text></g>
+    <g data-layer="Prix Beignets" data-type="text"><text x="1080" y="1560" font-family="Lato" font-weight="700" font-size="44" fill="#EEEEEE" text-anchor="end">1 000 F</text></g>
+  </g>
+  <g data-layer="Pied de page" data-type="text"><text x="620" y="1690" font-family="Lato" font-size="32" fill="#9E9E9E" text-anchor="middle">Ouvert tous les jours de 11 h à 23 h</text></g>
+</svg>

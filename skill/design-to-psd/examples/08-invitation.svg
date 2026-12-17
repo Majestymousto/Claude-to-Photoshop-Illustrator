@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="2100" viewBox="0 0 1500 2100">
+<g data-layer="Fond" data-type="background"><rect width="1500" height="2100" fill="#FDF6EC"/></g>
+  <g data-layer="Cadre" data-type="shape"><rect x="60" y="60" width="1380" height="1980" fill="none" stroke="#B8860B" stroke-width="6"/></g>
+  <g data-layer="Invitation" data-type="text"><text x="750" y="400" font-family="Great Vibes" font-size="90" fill="#8B6508" text-anchor="middle">Vous êtes invités</text></g>
+  <g data-layer="Prénoms" data-type="text"><text x="750" y="800" font-family="Dancing Script" font-weight="700" font-size="170" fill="#5D4037" text-anchor="middle">Mariam &amp; Ibrahim</text></g>
+  <g data-layer="Événement" data-type="text"><text x="750" y="1000" font-family="Pacifico" font-size="70" fill="#B8860B" text-anchor="middle">pour leur mariage</text></g>
+  <g data-layer="Infos" data-type="text"><text x="750" y="1400" font-family="Lora" font-size="56" fill="#3E2723" text-anchor="middle"><tspan x="750" dy="0">Samedi 20 juin 2027 à 16 h</tspan><tspan x="750" dy="80">Salle des fêtes de Niamey</tspan></text></g>
+  <g data-layer="Ornement" data-type="shape"><path d="M550 1650 Q750 1550 950 1650 Q750 1600 550 1650 Z" fill="#B8860B"/></g>
+</svg>

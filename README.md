@@ -8,7 +8,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 
 ## État du projet
 
-🚧 En développement — version 0.1.0.
+🚧 En développement — version 0.6.0. Le skill est déjà utilisable.
 
 | Phase | Contenu | État |
 |---|---|---|
@@ -19,7 +19,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 | 4 | Export Illustrator : SVG nettoyé (groupes nommés, texte modifiable, rendu identique) + script `.jsx` qui transforme les groupes en calques | ✅ Terminée |
 | 5 | Commande unique d'export (seulement les fichiers demandés) + rapport clair, script autonome sans installation | ✅ Terminée |
 | 5 bis | **Sens inverse** : un PSD existant redevient un design modifiable (textes et formes modifiables, le reste en image), Claude le retravaille, on ressort un PSD + un aperçu | ✅ Terminée |
-| 6 | Le skill (SKILL.md) | ⏳ |
+| 6 | Le skill : SKILL.md, limites, 10 designs d'exemple, installation par commande | ✅ Terminée |
 | 7 | Tests et recette (Photopea, Photoshop, Illustrator, Inkscape, GIMP) | ⏳ |
 | 8–9 | Dépôt public, documentation et lancement | ⏳ |
 
@@ -30,6 +30,31 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 - Tout tourne **sans installation ni réseau**, sous Node 18+, et aussi **dans le bac à sable de claude.ai**.
 
 Détails : [docs/environnement.md](docs/environnement.md), [docs/phase-0-resultats.md](docs/phase-0-resultats.md), [docs/phase-1-resultats.md](docs/phase-1-resultats.md).
+
+## Installation
+
+**Claude Code** (deux commandes) :
+
+```
+/plugin marketplace add Majestymousto/skill-claude-psd
+/plugin install design-to-psd@design-to-psd
+```
+
+**Avec l'outil communautaire `skills`** (Claude Code, Cursor, Codex…) :
+
+```bash
+npx skills add Majestymousto/skill-claude-psd
+```
+
+**À la main** : copie le dossier `skill/design-to-psd` dans `~/.claude/skills/` (ou `.claude/skills/` dans ton projet).
+
+**claude.ai** : compresse le dossier `skill/design-to-psd` en zip, puis Personnaliser > Skills > ajouter, et active-le.
+
+Ensuite, demande simplement à Claude : « Fais-moi une affiche pour ma boutique, en PSD » ou « Modifie le prix dans ce PSD ».
+
+## Exemples
+
+10 designs prêts à exporter dans [`examples/`](examples/) : affiche promo, publication avec groupes, story, miniature YouTube (ombres, dégradé), carte de visite 300 ppp, bannière large, menu, invitation (polices manuscrites), logo, couverture d'ebook.
 
 ## Ce que le skill livre
 
@@ -78,7 +103,7 @@ node src/cli.mjs mon-design.svg --psd           # PSD + aperçu + rapport
 node src/cli.mjs mon-design.svg --illustrator   # SVG Illustrator + script de calques + aperçu + rapport
 node src/cli.mjs mon-design.svg --all --scale 2 # tout, en double résolution
 node src/cli.mjs import fichier.psd             # sens inverse : PSD → SVG modifiable
-node src/check.mjs examples/affiche-promo.svg   # vérifie un design et affiche ses calques
+node src/check.mjs examples/01-affiche-promo.svg # vérifie un design et affiche ses calques
 node src/check.mjs mon-design.svg --json        # l'arbre des calques en JSON
 ```
 
@@ -92,10 +117,12 @@ Le validateur explique chaque erreur en clair (français ou anglais, option `--l
 ### Organisation
 
 ```
-skill/design-to-psd/   le skill tel qu'il sera installé (convention, polices)
-src/                   code source (lecture, validation, mode dégradé)
+skill/design-to-psd/   le skill tel qu'il s'installe (SKILL.md, références, script autonome, polices, exemples)
+.claude-plugin/        catalogue pour l'installation dans Claude Code
+src/                   code source (lecture, validation, rendu, PSD, Illustrator, import, commande)
+scripts/               fabrication du script autonome et des exemples
 tests/                 tests automatiques et SVG de test (bons et faux)
-examples/              designs d'exemple
+examples/              les 10 designs du corpus de test
 docs/                  résultats des essais et documentation
 spikes/                essais techniques de la phase 0
 ```

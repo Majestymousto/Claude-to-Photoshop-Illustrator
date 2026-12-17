@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+<g data-layer="Fond" data-type="background"><rect width="1000" height="1000" fill="#FFFFFF"/></g>
+  <g data-layer="Symbole" data-type="group">
+    <g data-layer="Hexagone" data-type="shape"><polygon points="500,150 803,325 803,675 500,850 197,675 197,325" fill="#00695C"/></g>
+    <g data-layer="Goutte" data-type="shape"><path d="M500 300 C 600 450 650 520 650 580 A150 150 0 0 1 350 580 C 350 520 400 450 500 300 Z" fill="#80CBC4"/></g>
+    <g data-layer="Reflet" data-type="shape"><ellipse cx="450" cy="600" rx="35" ry="60" fill="#FFFFFF" opacity="0.7"/></g>
+  </g>
+  <g data-layer="Nom" data-type="text"><text x="500" y="960" font-family="Oswald" font-weight="700" font-size="80" fill="#00695C" text-anchor="middle" letter-spacing="12">EAU VIVE</text></g>
+</svg>

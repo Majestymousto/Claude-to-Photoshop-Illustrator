@@ -1,0 +1,42 @@
+# Limits: what stays editable, what becomes an image
+
+## Photoshop (PSD)
+
+| In the SVG | In the PSD |
+|---|---|
+| `<text>` with an embedded font | Editable text layer (font, size, colour, alignment, letter spacing, line spacing) |
+| Shape with one flat colour, no stroke (`rect`, `circle`, `ellipse`, `polygon`, `path`) | Shape layer: double-click the thumbnail to change the colour |
+| Shape with a stroke, several colours, a gradient, transparency | Image layer (looks right, not editable as a shape) |
+| `filter` (shadow, blur), `mask`, `clip-path` | Drawn into the layer's pixels |
+| `<image>` | Image layer |
+| `data-type="group"` | Open layer group |
+| `opacity`, `mix-blend-mode`, `data-hidden`, `data-locked` | Same setting on the layer |
+
+Known behaviours:
+
+- **"Some text layers need to be updated"**: Photoshop redraws text with its own engine. Click **Update**. The text can move by 1 or 2 pixels and line breaks are kept.
+- **Missing font**: Photoshop substitutes a font and shows a warning. Install the fonts listed in the report first (all are free, OFL licence).
+- One style per text layer: a single `<text>` cannot mix sizes or colours. Use two text layers.
+- Vertical text, text on a path and rotated characters are refused.
+- File size: the PSD stores every layer in full. A very large canvas at `--scale 3` can pass 25 MB, then the file is compressed automatically (claude.ai download limit: 30 MB).
+
+## Illustrator (SVG + script)
+
+- Illustrator opens the SVG with everything in a single "Layer 1". The script `calques-illustrator.jsx` (File > Scripts > Other Script…) turns each top-level group into a named layer.
+- Texts stay editable, shapes stay vectors, gradients stay gradients.
+- Filters (shadow, blur) are imported as SVG filters: they display, but Illustrator may rasterise them on export.
+- Inkscape opens the SVG directly, with named groups.
+
+## Reverse direction (PSD → SVG → PSD)
+
+| In the PSD | After import |
+|---|---|
+| Text layer | Editable text; missing font replaced by the closest embedded one |
+| Shape layer, flat colour, no stroke | Editable shape |
+| Group | Group |
+| Pixel layer, smart object | Image (with its mask applied) |
+| Clipped layer | Image cut to its base layer |
+| Layer effects (shadow, stroke, glow, overlay) | Not kept (listed in the report) |
+| Adjustment layers (curves, levels…) | Skipped (listed in the report) |
+| Paragraph (box) text | Approximate position; only manual line breaks are kept |
+| Several styles in one text | One style kept |

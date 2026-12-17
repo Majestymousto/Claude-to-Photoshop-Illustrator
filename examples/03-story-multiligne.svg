@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <defs><linearGradient id="degrade-story" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#AD1457"/><stop offset="1" stop-color="#4A148C"/></linearGradient></defs>
+<g data-layer="Fond" data-type="background"><rect width="1080" height="1920" fill="url(#degrade-story)"/></g>
+  <g data-layer="Accroche" data-type="text"><text x="540" y="520" font-family="Bebas Neue" font-size="110" fill="#FFFFFF" text-anchor="middle" letter-spacing="4"><tspan x="540" dy="0">Nouvelle</tspan><tspan x="540" dy="130">collection</tspan><tspan x="540" dy="130">disponible</tspan></text></g>
+  <g data-layer="Détails" data-type="text"><text x="540" y="1050" font-family="Lato" font-size="48" fill="#FCE4EC" text-anchor="middle"><tspan x="540" dy="0">Livraison gratuite à Niamey</tspan><tspan x="540" dy="66">du 1er au 31 décembre</tspan><tspan x="540" dy="66">Paiement à la livraison</tspan></text></g>
+  <g data-layer="Pastille" data-type="shape"><circle cx="540" cy="1500" r="130" fill="#FFFFFF"/></g>
+  <g data-layer="Remise" data-type="text"><text x="540" y="1530" font-family="Anton" font-size="90" fill="#AD1457" text-anchor="middle">-30%</text></g>
+  <g data-layer="Lien" data-type="text"><text x="540" y="1800" font-family="Lato" font-weight="700" font-size="40" fill="#FFFFFF" text-anchor="middle">Glisse vers le haut</text></g>
+</svg>

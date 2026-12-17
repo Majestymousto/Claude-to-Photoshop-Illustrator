@@ -8,7 +8,7 @@ import { ROOT } from './helpers.mjs';
 import { parseArgs } from '../src/cli.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'd2p-'));
-const AFFICHE = join(ROOT, 'examples', 'affiche-promo.svg');
+const AFFICHE = join(ROOT, 'tests', 'svg', 'bons', 'affiche-promo.svg');
 const run = (script, args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
 
 test('P5 options : --psd, --illustrator, --all, erreurs', () => {

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1004" height="650" viewBox="0 0 1004 650">
+<g data-layer="Fond" data-type="background"><rect width="1004" height="650" fill="#FAFAFA"/></g>
+  <g data-layer="Bande" data-type="shape"><rect x="0" y="0" width="60" height="650" fill="#1B5E20"/></g>
+  <g data-layer="Nom" data-type="text"><text x="120" y="200" font-family="Playfair Display" font-weight="700" font-size="64" fill="#1B5E20">Aïcha Moussa</text></g>
+  <g data-layer="Métier" data-type="text"><text x="120" y="260" font-family="Lato" font-size="34" fill="#555555">Graphiste indépendante</text></g>
+  <g data-layer="Coordonnées" data-type="text"><text x="120" y="440" font-family="Lato" font-size="30" fill="#333333"><tspan x="120" dy="0">+227 90 00 00 00</tspan><tspan x="120" dy="44">aicha@exemple.ne</tspan><tspan x="120" dy="44">Niamey, Niger</tspan></text></g>
+  <g data-layer="Logo" data-type="shape"><circle cx="860" cy="150" r="70" fill="#1B5E20"/><circle cx="860" cy="150" r="40" fill="#FAFAFA"/></g>
+</svg>
