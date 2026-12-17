@@ -15,7 +15,7 @@
 Known behaviours:
 
 - **"Some text layers need to be updated"**: Photoshop redraws text with its own engine. Click **Update**. The text can move by 1 or 2 pixels and line breaks are kept.
-- **Missing font**: Photoshop substitutes a font and shows a warning. Install the fonts listed in the report first (all are free, OFL licence).
+- **Missing font**: Photoshop substitutes a font and shows a warning. Install the fonts listed in the report first. Embedded fonts are free (OFL); fonts the user provided with `--fonts` must be installed from their own file.
 - One style per text layer: a single `<text>` cannot mix sizes or colours. Use two text layers.
 - Vertical text, text on a path and rotated characters are refused.
 - File size: the PSD stores every layer in full. A very large canvas at `--scale 3` can pass 25 MB, then the file is compressed automatically (claude.ai download limit: 30 MB).

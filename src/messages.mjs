@@ -100,8 +100,8 @@ export const MESSAGES = {
     en: 'The text in layer "{name}" has no font-family. Pick one from: {fonts}.',
   },
   FONT_UNKNOWN: {
-    fr: 'La police « {font} » (calque « {name} ») n\'est pas embarquée. Choisis-en une de la liste : {fonts}.',
-    en: 'Font "{font}" (layer "{name}") is not embedded. Pick one from: {fonts}.',
+    fr: 'La police « {font} » (calque « {name} ») n\'est pas embarquée. Choisis-en une de la liste : {fonts}. Ou fournis son fichier .ttf/.otf avec --fonts.',
+    en: 'Font "{font}" (layer "{name}") is not embedded. Pick one from: {fonts}. Or provide its .ttf/.otf file with --fonts.',
   },
   FONT_WEIGHT_MISSING: {
     fr: 'La graisse {weight} de « {font} » (calque « {name} ») n\'est pas embarquée ; la plus proche ({nearest}) sera utilisée.',

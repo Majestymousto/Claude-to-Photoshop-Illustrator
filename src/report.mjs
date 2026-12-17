@@ -10,8 +10,9 @@ const T = {
     yes: 'oui', no: 'non (image)', groupK: 'groupe', textK: 'texte', shapeK: 'forme', imageK: 'image', bgK: 'fond',
     reasons: { image: 'c’est une photo ou une image', effects: 'il a un effet (ombre, flou, masque…)', stroke: 'il a un contour', 'several-colours': 'il a plusieurs couleurs', gradient: 'il a un dégradé', transparency: 'une partie est transparente', complex: 'sa forme est trop complexe' },
     why: 'Pourquoi certains calques sont en image', fonts: 'Polices à installer',
-    fontsIntro: 'Pour modifier les textes avec la bonne police, installe ces polices gratuites (licence OFL) avant d’ouvrir le fichier :',
+    fontsIntro: 'Pour modifier les textes avec la bonne police, installe ces polices avant d’ouvrir le fichier :',
     nofonts: 'Aucun texte modifiable : rien à installer.',
+    userFont: 'police que tu as fournie, installe le même fichier sur l’ordinateur qui ouvre le PSD',
     ps: 'Ouvrir dans Photoshop', psSteps: [
       'Installe d’abord les polices ci-dessus.',
       'Ouvre le fichier PSD. Si Photoshop affiche « Certains calques de texte doivent être mis à jour », clique sur **Mettre à jour**. C’est normal : Photoshop redessine le texte avec ses propres réglages, il peut bouger d’un ou deux pixels.',
@@ -33,8 +34,9 @@ const T = {
     yes: 'yes', no: 'no (image)', groupK: 'group', textK: 'text', shapeK: 'shape', imageK: 'image', bgK: 'background',
     reasons: { image: 'it is a photo or bitmap', effects: 'it has an effect (shadow, blur, mask…)', stroke: 'it has a stroke', 'several-colours': 'it has several colours', gradient: 'it has a gradient', transparency: 'part of it is transparent', complex: 'its shape is too complex' },
     why: 'Why some layers are images', fonts: 'Fonts to install',
-    fontsIntro: 'To edit the texts with the right font, install these free fonts (OFL licence) before opening the file:',
+    fontsIntro: 'To edit the texts with the right font, install these fonts before opening the file:',
     nofonts: 'No editable text: nothing to install.',
+    userFont: 'font you provided, install the same file on the computer that opens the PSD',
     ps: 'Open in Photoshop', psSteps: [
       'Install the fonts above first.',
       'Open the PSD. If Photoshop says “Some text layers need to be updated”, click **Update**. This is normal: Photoshop redraws the text with its own engine and it may move by a pixel or two.',
@@ -80,7 +82,10 @@ export function buildReport({ scene, stats = null, files, fontsList, warnings = 
   out.push(`# ${t.title} : ${name}`, '', t.summary(layers.filter((l) => l.type !== 'group').length, nText, nShape, nImage), '');
   out.push(`## ${t.files}`, '', ...files.map((f) => `- \`${f}\``), '');
   out.push(`## ${t.fonts}`, '');
-  if (fams.length) { out.push(t.fontsIntro, ''); for (const f of fams) out.push(`- **${f.family}** (${f.faces.join(', ')}) : ${f.download}`); }
+  if (fams.length) {
+    out.push(t.fontsIntro, '');
+    for (const f of fams) out.push(`- **${f.family}** (${f.faces.join(', ')}) : ${f.download || t.userFont}`);
+  }
   else out.push(t.nofonts);
   out.push('');
   out.push(`## ${t.layers}`, '', `| ${t.name} | ${t.kind} | ${t.editable} |`, '|---|---|---|', ...rows, '');

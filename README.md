@@ -12,7 +12,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 
 ## État du projet
 
-Version 0.9.0 : le skill est utilisable. La version 1.0 sortira après la recette manuelle complète.
+Version 0.10.0 : le skill est utilisable. La version 1.0 sortira après la recette manuelle complète.
 
 | Phase | Contenu | État |
 |---|---|---|
@@ -26,6 +26,7 @@ Version 0.9.0 : le skill est utilisable. La version 1.0 sortira après la recett
 | 6 | Le skill : SKILL.md, limites, 10 designs d'exemple, installation par commande | ✅ Terminée |
 | 7 | Tests automatiques à chaque commit (structure, textes, fidélité, validateur, hors ligne, taille et temps, relecture psd-tools) + grille de recette manuelle | ✅ Terminée |
 | 8 | Dépôt public : licence MIT, composants tiers, README français et anglais, guide de contribution, code de conduite, sécurité, journal des versions, modèles d'issues, publication automatique du zip | ✅ Terminée |
+| 8 bis | **Polices fournies** : utiliser sa police de marque (.ttf/.otf) avec `--fonts` | ✅ Terminée |
 | 9 | Recette manuelle complète (Photoshop, Illustrator, Inkscape, GIMP, 3 surfaces Claude) puis version 1.0 | ⏳ |
 
 ### Ce qui est déjà prouvé (phase 0)
@@ -60,6 +61,14 @@ Ensuite, demande simplement à Claude : « Fais-moi une affiche pour ma boutique
 ## Exemples
 
 10 designs prêts à exporter dans [`examples/`](examples/) : affiche promo, publication avec groupes, story, miniature YouTube (ombres, dégradé), carte de visite 300 ppp, bannière large, menu, invitation (polices manuscrites), logo, couverture d'ebook.
+
+## Ta charte, tes polices
+
+Donne à Claude ta charte, tes couleurs et tes inspirations : il les respecte. Si ta charte utilise une police qui n'est pas dans les 14 embarquées, **joins son fichier `.ttf` ou `.otf`** : le PSD utilisera ta police de marque (le texte reste modifiable), et le rapport te rappelle d'installer le même fichier sur l'ordinateur qui ouvre le PSD.
+
+```bash
+node skill/design-to-psd/scripts/export.mjs design.svg --psd --fonts mes-polices/
+```
 
 ## Ce que le skill livre
 

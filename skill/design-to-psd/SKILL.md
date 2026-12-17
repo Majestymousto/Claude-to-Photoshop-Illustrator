@@ -36,6 +36,22 @@ Read `reference/convention-svg.md` before writing the first design of a conversa
 
 Examples of every kind of design: `examples/*.svg` (poster, groups, story, thumbnail with shadow, business card at 300 dpi, wide banner, menu, invitation with script fonts, logo, ebook cover).
 
+### Brand guidelines and the user's own fonts
+
+When the user gives a brand charter, inspirations or exact colours, follow them exactly: hex colours as given, their layout, their wording. Do not "improve" a charter.
+
+If the charter uses a font that is not embedded, ask the user for the font file (`.ttf` or `.otf`; not `.woff`/`.woff2`) instead of substituting. Then:
+
+- write `font-family` with the font's family name exactly as the file declares it (run `check` with `--fonts`: the error message lists every usable family);
+- pass the file, or the folder of files, to every command with `--fonts` (repeatable):
+
+```bash
+node SKILL_DIR/scripts/export.mjs check design.svg --fonts brand-fonts/
+node SKILL_DIR/scripts/export.mjs design.svg --psd --fonts brand-fonts/ --out out
+```
+
+The PSD then uses the brand font, and the report reminds the user to install the same file on the computer that opens it. Only if the user has no file, use the closest embedded font and say which one.
+
 ## 3. Check, then export
 
 ```bash
@@ -50,7 +66,7 @@ Exit codes: `0` done, `1` design to fix, `2` wrong command.
 ## 4. Edit a PSD the user provides (reverse direction)
 
 ```bash
-node SKILL_DIR/scripts/export.mjs import client.psd --out work
+node SKILL_DIR/scripts/export.mjs import client.psd --out work   # add --fonts … if the user gave the PSD's fonts
 ```
 
 This writes `work/client.svg` (convention SVG), `client-original.png`, `client-apercu.png` and `import-rapport.md`.

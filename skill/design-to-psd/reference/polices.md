@@ -26,3 +26,7 @@ Weights: 400 regular, 500 medium, 600 semibold, 700 bold, 800 extrabold.
 Photoshop replaces a font that is not installed. The export report lists the fonts used with their Google Fonts download link. In Photopea, these fonts are already available.
 
 All fonts are under the SIL Open Font License 1.1 (see `fonts/licences/`).
+
+## Polices fournies par l'utilisateur
+
+Une police de marque absente de cette liste peut être utilisée si l'utilisateur fournit son fichier `.ttf` ou `.otf` : option `--fonts fichier.ttf` ou `--fonts dossier/` (répétable) sur `check`, l'export et `import`. Le nom de famille à écrire dans `font-family` est celui que déclare le fichier (le message d'erreur de `check --fonts …` liste les familles utilisables). Les polices web `.woff`/`.woff2` et les collections `.ttc` ne sont pas acceptées.

@@ -1,7 +1,7 @@
 {
   "name": "design-to-psd",
   "displayName": "design-to-psd",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Transforme un design en PSD à calques (texte et formes modifiables) et/ou en SVG Illustrator, et retravaille un PSD existant. Projet communautaire, non officiel.",
   "author": { "name": "Majestymousto", "url": "https://github.com/Majestymousto" },
   "homepage": "https://github.com/Majestymousto/skill-claude-psd",

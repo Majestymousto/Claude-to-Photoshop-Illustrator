@@ -1,0 +1,1 @@
+MarqueTest-Bold.ttf : sous-ensemble renommé de Lato Bold (SIL OFL 1.1, voir OFL.txt), utilisé seulement par les tests.

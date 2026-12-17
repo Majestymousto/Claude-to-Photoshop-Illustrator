@@ -12,7 +12,7 @@ Ask Claude for a visual (poster, flyer, 1080 × 1080 post, story, YouTube thumbn
 
 ## Status
 
-Version 0.9.0: the skill works. Version 1.0 will follow the full manual test pass (Photoshop, Illustrator, Inkscape, GIMP, three Claude surfaces), see [docs/recette.md](docs/recette.md).
+Version 0.10.0: the skill works. Version 1.0 will follow the full manual test pass (Photoshop, Illustrator, Inkscape, GIMP, three Claude surfaces), see [docs/recette.md](docs/recette.md).
 
 ## Install
 
@@ -42,6 +42,10 @@ Only what you ask for:
 - `name.psd` (when you mention Photoshop or PSD): separate named layers, editable text, editable shapes
 - `name-illustrator.svg` + `calques-illustrator.jsx` (when you mention Illustrator): editable text, groups turned into layers by the script
 - always: `name-apercu.png` (preview) and `rapport.md` (what is editable, what is an image and why, fonts to install)
+
+## Your brand, your fonts
+
+Give Claude your brand guidelines, colours and inspirations. If your brand uses a font that is not among the 14 embedded ones, **attach its `.ttf` or `.otf` file**: the PSD uses your brand font (text stays editable), and the report reminds you to install the same file on the computer that opens the PSD (`--fonts file-or-folder`).
 
 ## Reverse direction: edit an existing PSD
 

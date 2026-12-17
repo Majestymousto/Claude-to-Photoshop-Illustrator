@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname, basename, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { loadFonts } from './fonts.mjs';
+import { loadFonts, addUserFonts } from './fonts.mjs';
 import { initRenderer, renderFull } from './render.mjs';
 import { validateSvg } from './validate.mjs';
 import { buildPsd } from './write-psd.mjs';
@@ -30,8 +30,26 @@ export function locateAssets() {
   };
 }
 
+const FONT_PROBLEMS = {
+  fr: { FONT_FILE_TYPE: 'n’est pas un fichier .ttf ou .otf', FONT_FILE_WOFF: 'est une police web (.woff/.woff2) : fournis le .ttf ou le .otf', FONT_FILE_TTC: 'est une collection (.ttc) : fournis chaque police en .ttf ou .otf', FONT_FILE_BAD: 'n’est pas une police lisible' },
+  en: { FONT_FILE_TYPE: 'is not a .ttf or .otf file', FONT_FILE_WOFF: 'is a web font (.woff/.woff2): provide the .ttf or .otf', FONT_FILE_TTC: 'is a font collection (.ttc): provide each font as .ttf or .otf', FONT_FILE_BAD: 'is not a readable font' },
+};
+
+/** Embedded fonts + fonts the user provided with --fonts. Problems become warnings. */
+function fontSet(assets, opts, withBuffers = true) {
+  const fonts = loadFonts(assets.fonts, { withBuffers });
+  const missing = opts.fonts.filter((p) => !existsSync(p));
+  const { added, problems } = addUserFonts(fonts, opts.fonts.filter((p) => existsSync(p)));
+  const t = FONT_PROBLEMS[opts.lang] || FONT_PROBLEMS.fr;
+  const warnings = [
+    ...missing.map((p) => ({ code: 'FONT_FILE_MISSING', severity: 'warning', message: `${opts.lang === 'en' ? 'Font not found' : 'Police introuvable'} : ${p}` })),
+    ...problems.map((p) => ({ code: p.code, severity: 'warning', message: `${basename(p.file)} ${t[p.code]}` })),
+  ];
+  return { fonts, added, warnings };
+}
+
 export function parseArgs(argv) {
-  const o = { input: null, out: null, psd: false, illustrator: false, scale: 1, dpi: 72, lang: 'fr', json: false, name: null };
+  const o = { input: null, out: null, psd: false, illustrator: false, scale: 1, dpi: 72, lang: 'fr', json: false, name: null, fonts: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--psd') o.psd = true;
@@ -40,6 +58,7 @@ export function parseArgs(argv) {
     else if (a === '--json') o.json = true;
     else if (a === '--out') o.out = argv[++i];
     else if (a === '--name') o.name = argv[++i];
+    else if (a === '--fonts' || a === '--font') o.fonts.push(argv[++i]);
     else if (a === '--scale') o.scale = Number(argv[++i]);
     else if (a === '--dpi') o.dpi = Number(argv[++i]);
     else if (a === '--lang') o.lang = argv[++i] === 'en' ? 'en' : 'fr';
@@ -56,9 +75,10 @@ export async function runExport(opts) {
   const t0 = Date.now();
   const assets = locateAssets();
   const svg = readFileSync(opts.input, 'utf8');
-  const fonts = loadFonts(assets.fonts);
+  const { fonts, warnings: fontWarnings } = fontSet(assets, opts);
   await initRenderer(readFileSync(assets.wasm), fonts.buffers);
   const v = validateSvg(svg, { fonts: fonts.list, lang: opts.lang });
+  v.warnings.unshift(...fontWarnings);
   if (!v.ok) return { ok: false, errors: v.errors, warnings: v.warnings };
 
   const name = opts.name || basename(opts.input, extname(opts.input));
@@ -88,7 +108,7 @@ export async function runExport(opts) {
 export async function runImport(opts) {
   const t0 = Date.now();
   const assets = locateAssets();
-  const fonts = loadFonts(assets.fonts);
+  const { fonts, warnings: fontWarnings } = fontSet(assets, opts);
   await initRenderer(readFileSync(assets.wasm), fonts.buffers);
   const r = importPsd(new Uint8Array(readFileSync(opts.input)), { fontsList: fonts.list });
   const v = validateSvg(r.svg, { fonts: fonts.list, lang: opts.lang });
@@ -102,12 +122,13 @@ export async function runImport(opts) {
   write(`${name}-apercu.png`, renderFull(r.svg).png);
   files.push('import-rapport.md');
   writeFileSync(join(out, 'import-rapport.md'), buildImportReport({ name, svgFile: `${name}.svg`, files, layers: r.layers, notes: r.notes, lang: opts.lang }));
-  return { ok: v.ok, out, files, errors: v.errors, notes: r.notes.map((n) => ({ ...n, message: noteMessage(n, opts.lang) })), ms: Date.now() - t0 };
+  return { ok: v.ok, out, files, errors: v.errors, notes: [...fontWarnings.map((w) => ({ layer: '—', code: w.code, message: w.message })), ...r.notes.map((n) => ({ ...n, message: noteMessage(n, opts.lang) }))], ms: Date.now() - t0 };
 }
 
 const USAGE = `Utilisation : node export.mjs design.svg [--psd] [--illustrator] [--out dossier] [--scale 1|2|3] [--dpi 72|300] [--lang fr|en]
   --psd          fabrique le PSD (Photoshop, Photopea)
   --illustrator  fabrique le SVG Illustrator + le script de calques
+  --fonts chemin police (.ttf/.otf) ou dossier de polices fournies par toi (répétable)
   sans les deux : seulement l'aperçu PNG et le rapport (vérification rapide)
 Vérifier un design : node export.mjs check design.svg [--json]
 Sens inverse : node export.mjs import fichier.psd [--out dossier] [--lang fr|en]
@@ -122,8 +143,9 @@ export async function main(argv) {
   if (o.help || !o.input) { console.log(USAGE); return o.help ? 0 : 2; }
   if (!existsSync(o.input)) { console.error(`Fichier introuvable : ${o.input}`); return 2; }
   if (checkMode) {
-    const fonts = loadFonts(locateAssets().fonts, { withBuffers: false });
+    const { fonts, warnings: fontWarnings } = fontSet(locateAssets(), o, false);
     const res = validateSvg(readFileSync(o.input, 'utf8'), { fonts: fonts.list, lang: o.lang });
+    res.warnings.unshift(...fontWarnings);
     console.log(o.json ? JSON.stringify({ ok: res.ok, errors: res.errors, warnings: res.warnings, scene: res.scene && sceneToJSON(res.scene) }, null, 2) : formatCheck(res, o.input, o.lang));
     return res.ok ? 0 : 1;
   }

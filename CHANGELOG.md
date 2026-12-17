@@ -2,6 +2,13 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les versions suivent [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.10.0] — 2026-12-18
+
+### Ajouté
+
+- **Polices fournies par l'utilisateur** : option `--fonts fichier.ttf|dossier` (répétable) sur l'export, `check` et `import`. Le PSD utilise la police de marque, le rapport rappelle de l'installer. Les fichiers `.woff`, `.woff2` et `.ttc` sont signalés clairement.
+- Le SKILL.md demande le fichier de police au lieu de substituer quand une charte l'impose.
+
 ## [0.9.0] — 2026-12-17
 
 Première version publique, en attente de la recette manuelle complète (voir `docs/recette.md`) avant la 1.0.
