@@ -1,0 +1,107 @@
+// T5.2 — One command: design.svg → only the files the person asked for, plus a preview and a report.
+//   node scripts/export.mjs design.svg [--out dossier] [--psd] [--illustrator] [--scale 1|2|3] [--dpi 72|300] [--lang fr|en] [--json]
+// With neither --psd nor --illustrator: preview + report only (quick check of the design).
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { join, dirname, basename, extname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { loadFonts } from './fonts.mjs';
+import { initRenderer, renderFull } from './render.mjs';
+import { validateSvg } from './validate.mjs';
+import { buildPsd } from './write-psd.mjs';
+import { buildIllustratorSvg } from './write-ai-svg.mjs';
+import { buildReport } from './report.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const first = (list) => list.find((p) => p && existsSync(p));
+
+/** Finds fonts, wasm and the Illustrator script, both from src/ (dev) and from the bundled skill/scripts/. */
+export function locateAssets() {
+  let wasm = first([join(here, 'resvg.wasm')]);
+  if (!wasm) { try { wasm = createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm'); } catch {} }
+  return {
+    wasm,
+    fonts: dirname(first([join(here, '..', 'fonts', 'fonts.json'), join(here, '..', 'skill', 'design-to-psd', 'fonts', 'fonts.json')]) || '.'),
+    jsx: first([join(here, 'calques-illustrator.jsx'), join(here, '..', 'skill', 'design-to-psd', 'scripts', 'calques-illustrator.jsx')]),
+  };
+}
+
+export function parseArgs(argv) {
+  const o = { input: null, out: null, psd: false, illustrator: false, scale: 1, dpi: 72, lang: 'fr', json: false, name: null };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--psd') o.psd = true;
+    else if (a === '--illustrator' || a === '--ai') o.illustrator = true;
+    else if (a === '--all') o.psd = o.illustrator = true;
+    else if (a === '--json') o.json = true;
+    else if (a === '--out') o.out = argv[++i];
+    else if (a === '--name') o.name = argv[++i];
+    else if (a === '--scale') o.scale = Number(argv[++i]);
+    else if (a === '--dpi') o.dpi = Number(argv[++i]);
+    else if (a === '--lang') o.lang = argv[++i] === 'en' ? 'en' : 'fr';
+    else if (a === '-h' || a === '--help') o.help = true;
+    else if (!a.startsWith('-') && !o.input) o.input = a;
+    else throw new Error(`Option inconnue : ${a}`);
+  }
+  if (![1, 2, 3].includes(o.scale)) throw new Error('--scale doit valoir 1, 2 ou 3');
+  if (!(o.dpi > 0)) throw new Error('--dpi doit être un nombre positif');
+  return o;
+}
+
+export async function runExport(opts) {
+  const t0 = Date.now();
+  const assets = locateAssets();
+  const svg = readFileSync(opts.input, 'utf8');
+  const fonts = loadFonts(assets.fonts);
+  await initRenderer(readFileSync(assets.wasm), fonts.buffers);
+  const v = validateSvg(svg, { fonts: fonts.list, lang: opts.lang });
+  if (!v.ok) return { ok: false, errors: v.errors, warnings: v.warnings };
+
+  const name = opts.name || basename(opts.input, extname(opts.input));
+  const out = resolve(opts.out || join(dirname(opts.input), `${name}-export`));
+  mkdirSync(out, { recursive: true });
+  const files = [];
+  const write = (f, data) => { writeFileSync(join(out, f), data); files.push(f); };
+
+  let stats = null, previewPng;
+  if (opts.psd) {
+    const r = buildPsd(v.scene, svg, { scale: opts.scale, dpi: opts.dpi });
+    write(`${name}.psd`, r.buffer);
+    stats = r.stats;
+    previewPng = r.previewPng;
+  }
+  if (opts.illustrator) {
+    write(`${name}-illustrator.svg`, buildIllustratorSvg(svg, v.scene));
+    write('calques-illustrator.jsx', readFileSync(assets.jsx));
+  }
+  write(`${name}-apercu.png`, previewPng || renderFull(svg, opts.scale).png);
+  files.push('rapport.md');
+  writeFileSync(join(out, 'rapport.md'), buildReport({ scene: v.scene, stats, files, fontsList: fonts.list, warnings: v.warnings, lang: opts.lang, name }));
+  return { ok: true, out, files, warnings: v.warnings, ms: Date.now() - t0 };
+}
+
+const USAGE = `Utilisation : node export.mjs design.svg [--psd] [--illustrator] [--out dossier] [--scale 1|2|3] [--dpi 72|300] [--lang fr|en]
+  --psd          fabrique le PSD (Photoshop, Photopea)
+  --illustrator  fabrique le SVG Illustrator + le script de calques
+  sans les deux : seulement l'aperçu PNG et le rapport (vérification rapide)`;
+
+export async function main(argv) {
+  let o;
+  try { o = parseArgs(argv); } catch (e) { console.error(e.message + '\n' + USAGE); return 2; }
+  if (o.help || !o.input) { console.log(USAGE); return o.help ? 0 : 2; }
+  if (!existsSync(o.input)) { console.error(`Fichier introuvable : ${o.input}`); return 2; }
+  const r = await runExport(o);
+  if (o.json) { console.log(JSON.stringify({ ...r, errors: r.errors?.map(({ code, message, line }) => ({ code, message, line })), warnings: r.warnings?.map(({ code, message }) => ({ code, message })) }, null, 2)); return r.ok ? 0 : 1; }
+  if (!r.ok) {
+    console.error(o.lang === 'en' ? 'The design does not follow the convention. Fix:' : 'Le design ne respecte pas la convention. À corriger :');
+    for (const e of r.errors) console.error(`- ${e.message}`);
+    return 1;
+  }
+  console.log(`${o.lang === 'en' ? 'Done' : 'Terminé'} (${r.ms} ms) → ${r.out}`);
+  for (const f of r.files) console.log(`  ${f}`);
+  for (const w of r.warnings) console.log(`  ! ${w.message}`);
+  return 0;
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) main(process.argv.slice(2)).then((c) => process.exit(c));

@@ -17,7 +17,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 | 2 | 14 polices libres embarquées et rendu de chaque calque | ✅ Terminée |
 | 3 | Écriture du PSD : calques image, texte modifiable, formes vectorielles (couleur en un clic), groupes, opacité, fusion, verrouillage, ×1/×2/×3, 72/300 ppp | ✅ Terminée |
 | 4 | Export Illustrator : SVG nettoyé (groupes nommés, texte modifiable, rendu identique) + script `.jsx` qui transforme les groupes en calques | ✅ Terminée |
-| 5 | Rapport d'export et commande unique | ⏳ |
+| 5 | Commande unique d'export (seulement les fichiers demandés) + rapport clair, script autonome sans installation | ✅ Terminée |
 | 5 bis | **Sens inverse** : importer un PSD existant, le faire retravailler par Claude, ressortir un PSD + un aperçu PNG | ⏳ |
 | 6 | Le skill (SKILL.md) | ⏳ |
 | 7 | Tests et recette (Photopea, Photoshop, Illustrator, Inkscape, GIMP) | ⏳ |
@@ -31,7 +31,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 
 Détails : [docs/environnement.md](docs/environnement.md), [docs/phase-0-resultats.md](docs/phase-0-resultats.md), [docs/phase-1-resultats.md](docs/phase-1-resultats.md).
 
-## Ce que le skill livrera
+## Ce que le skill livre
 
 Seulement ce que la personne demande, pour ne pas faire de travail inutile :
 
@@ -63,6 +63,10 @@ Un script Node, hors ligne, lit ce SVG, vérifie la règle, dessine chaque calqu
 ```bash
 npm install
 npm test                                        # tests automatiques
+npm run build                                   # fabrique skill/design-to-psd/scripts/export.mjs (autonome)
+node src/cli.mjs mon-design.svg --psd           # PSD + aperçu + rapport
+node src/cli.mjs mon-design.svg --illustrator   # SVG Illustrator + script de calques + aperçu + rapport
+node src/cli.mjs mon-design.svg --all --scale 2 # tout, en double résolution
 node src/check.mjs examples/affiche-promo.svg   # vérifie un design et affiche ses calques
 node src/check.mjs mon-design.svg --json        # l'arbre des calques en JSON
 ```
