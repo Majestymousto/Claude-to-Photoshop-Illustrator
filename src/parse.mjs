@@ -68,8 +68,8 @@ export function readLayer(el, parentPath) {
   if (type === 'image') layer.image = readImage(el);
   if (type === 'shape' || type === 'background') {
     layer.shape = readShapeSummary(el);
-    // Baked effects mean the shape must stay an image layer.
-    if (layer.effects.length) layer.shape.vectorCandidate = false;
+    // Baked effects mean the shape must stay an image layer (transforms are fine: vectors follow them).
+    if (layer.effects.some((e) => e !== 'transform')) layer.shape.vectorCandidate = false;
   }
   return layer;
 }
@@ -175,7 +175,10 @@ export function readShapeSummary(layerEl) {
     fills,
     hasStroke: strokes,
     // A flat, single-colour, stroke-free shape can become a Photoshop shape layer (T0.4).
-    vectorCandidate: shapes.length > 0 && fills.length === 1 && !/^url\(/i.test(fills[0]) && fills[0] !== 'none' && !strokes,
+    vectorCandidate: shapes.length > 0 && fills.length === 1 && !/^url\(/i.test(fills[0]) && fills[0] !== 'none' && !strokes
+      && shapes.every((s) => ['rect', 'circle', 'ellipse', 'polygon', 'path'].includes(tag(s)))
+      && !shapes.some((s) => { const o = inheritedProp(s, 'fill-opacity', layerEl) ?? (s !== layerEl ? ownProp(s, 'opacity') : undefined); return o !== undefined && parseFloat(o) < 1; })
+      && !descendants(layerEl).some((e) => ['image', 'use', 'text'].includes(tag(e))),
   };
 }
 

@@ -130,3 +130,80 @@ export function describeNode(el) {
 export function lineOf(el) {
   return el.lineNumber ?? null;
 }
+
+// ---------- colours ----------
+const NAMED = {
+  black: '#000000', white: '#ffffff', red: '#ff0000', green: '#008000', blue: '#0000ff', yellow: '#ffff00',
+  orange: '#ffa500', purple: '#800080', pink: '#ffc0cb', gray: '#808080', grey: '#808080', silver: '#c0c0c0',
+  navy: '#000080', teal: '#008080', maroon: '#800000', olive: '#808000', lime: '#00ff00', aqua: '#00ffff',
+  cyan: '#00ffff', fuchsia: '#ff00ff', magenta: '#ff00ff', gold: '#ffd700', brown: '#a52a2a', beige: '#f5f5dc',
+  transparent: 'transparent',
+};
+
+/** CSS colour → { r, g, b, a } (0–255, a 0–1), or null for none / url() / unknown. */
+export function parseColor(v) {
+  if (!v) return null;
+  let s = String(v).trim().toLowerCase();
+  if (s === 'none' || s.startsWith('url(')) return null;
+  if (NAMED[s]) s = NAMED[s];
+  if (s === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+  let m = /^#([0-9a-f]{3,8})$/.exec(s);
+  if (m) {
+    let h = m[1];
+    if (h.length === 3 || h.length === 4) h = [...h].map((c) => c + c).join('');
+    const n = (i) => parseInt(h.slice(i, i + 2), 16);
+    return { r: n(0), g: n(2), b: n(4), a: h.length === 8 ? n(6) / 255 : 1 };
+  }
+  m = /^rgba?\(([^)]+)\)$/.exec(s);
+  if (m) {
+    const p = m[1].split(/[\s,/]+/).filter(Boolean);
+    const c = (x) => (x.endsWith('%') ? Math.round(parseFloat(x) * 2.55) : Math.round(parseFloat(x)));
+    return { r: c(p[0]), g: c(p[1]), b: c(p[2]), a: p[3] !== undefined ? (p[3].endsWith('%') ? parseFloat(p[3]) / 100 : parseFloat(p[3])) : 1 };
+  }
+  return null;
+}
+
+// ---------- transforms ----------
+/** 2D affine matrix [a, b, c, d, e, f] (SVG order). */
+export const IDENTITY = [1, 0, 0, 1, 0, 0];
+export function multiply(m, n) {
+  return [
+    m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
+    m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+    m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
+  ];
+}
+export function applyMatrix(m, x, y) {
+  return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+}
+export function parseTransform(str) {
+  let m = IDENTITY;
+  if (!str) return m;
+  const re = /(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)/gi;
+  let t;
+  while ((t = re.exec(str))) {
+    const a = t[2].split(/[\s,]+/).filter(Boolean).map(Number);
+    let n = IDENTITY;
+    switch (t[1].toLowerCase()) {
+      case 'matrix': n = a.slice(0, 6); break;
+      case 'translate': n = [1, 0, 0, 1, a[0] || 0, a[1] || 0]; break;
+      case 'scale': n = [a[0], 0, 0, a[1] ?? a[0], 0, 0]; break;
+      case 'rotate': {
+        const r = ((a[0] || 0) * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+        n = [c, s, -s, c, 0, 0];
+        if (a.length >= 3) n = multiply(multiply([1, 0, 0, 1, a[1], a[2]], n), [1, 0, 0, 1, -a[1], -a[2]]);
+        break;
+      }
+      case 'skewx': n = [1, 0, Math.tan(((a[0] || 0) * Math.PI) / 180), 1, 0, 0]; break;
+      case 'skewy': n = [1, Math.tan(((a[0] || 0) * Math.PI) / 180), 0, 1, 0, 0]; break;
+    }
+    m = multiply(m, n);
+  }
+  return m;
+}
+/** Current transformation matrix of an element (root → element, element's own transform included). */
+export function ctmOf(el) {
+  const chain = [];
+  for (let e = el; e && e.nodeType === 1; e = e.parentNode) chain.unshift(e);
+  return chain.reduce((m, e) => multiply(m, parseTransform(e.getAttribute('transform'))), IDENTITY);
+}

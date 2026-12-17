@@ -40,7 +40,7 @@ export function buildFallbackScene(scene, root, { lang = 'fr' } = {}) {
     if (type === 'image') layer.image = readImage(el);
     if (type === 'shape' || type === 'background') {
       layer.shape = readShapeSummary(el);
-      if (layer.effects.length) layer.shape.vectorCandidate = false;
+      if (layer.effects.some((e) => e !== 'transform')) layer.shape.vectorCandidate = false;
     }
     scene.layers.push(layer);
   });
