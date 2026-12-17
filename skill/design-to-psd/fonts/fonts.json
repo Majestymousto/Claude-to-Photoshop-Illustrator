@@ -1,0 +1,8 @@
+{
+  "_comment": "Polices embarquées. Liste provisoire (phase 1) ; complétée en phase 2 (T2.1).",
+  "fonts": [
+    { "family": "Montserrat", "weight": 400, "style": "normal", "postscript": "Montserrat-Regular", "file": "Montserrat-Regular.ttf" },
+    { "family": "Montserrat", "weight": 700, "style": "normal", "postscript": "Montserrat-Bold", "file": "Montserrat-Bold.ttf" },
+    { "family": "Montserrat", "weight": 800, "style": "normal", "postscript": "Montserrat-ExtraBold", "file": "Montserrat-ExtraBold.ttf" }
+  ]
+}
