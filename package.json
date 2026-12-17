@@ -1,0 +1,24 @@
+{
+  "name": "design-to-psd",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Phase 0 : essais techniques du skill design-to-psd (projet communautaire, non officiel)",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "spike:rendu": "node spikes/rendu-calque.mjs",
+    "spike:texte": "node spikes/psd-texte.mjs",
+    "spike:forme": "node spikes/forme.mjs",
+    "build:sonde": "esbuild sonde-src/sonde.mjs --bundle --platform=node --format=esm --minify --outfile=build/design-to-psd-sonde/scripts/sonde.mjs --banner:js=\"import{createRequire as __cr}from'module';const require=__cr(import.meta.url);\""
+  },
+  "dependencies": {
+    "@resvg/resvg-wasm": "2.6.2",
+    "@xmldom/xmldom": "^0.9.12",
+    "ag-psd": "34.2.8",
+    "jpeg-js": "^0.4.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "pngjs": "^7.0.0"
+  }
+}
