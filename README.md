@@ -18,6 +18,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 | 3 | Écriture du PSD (calques image, texte, forme, groupes) | ⏳ |
 | 4 | Export Illustrator (SVG nettoyé + script de calques) | ⏳ |
 | 5 | Rapport d'export et commande unique | ⏳ |
+| 5 bis | **Sens inverse** : importer un PSD existant, le faire retravailler par Claude, ressortir un PSD + un aperçu PNG | ⏳ |
 | 6 | Le skill (SKILL.md) | ⏳ |
 | 7 | Tests et recette (Photopea, Photoshop, Illustrator, Inkscape, GIMP) | ⏳ |
 | 8–9 | Dépôt public, documentation et lancement | ⏳ |
@@ -39,6 +40,10 @@ Pour chaque design, 5 fichiers :
 3. `calques-illustrator.jsx` : script qui transforme les groupes en calques dans Illustrator
 4. `nom-apercu.png` : aperçu
 5. `rapport.md` : ce qui est modifiable, ce qui est en image, les polices à installer
+
+## Sens inverse (prévu)
+
+Donne un PSD à Claude et demande une modification (« change le prix », « fais une version story », « passe en rouge ») : le skill lit le PSD en calques, Claude le retravaille, et tu récupères un nouveau PSD à calques plus un aperçu PNG.
 
 ## Comment ça marche
 
