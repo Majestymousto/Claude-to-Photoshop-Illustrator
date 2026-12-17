@@ -78,7 +78,9 @@ function build(withPixels) {
         name: s.name,
         ...(withPixels ? pixelsFor(s.svg) : {}),
         vectorFill: { type: 'color', color: hex(s.color) },
-        vectorMask: { paths: [s.path] },
+        // operation 'combine' obligatoire : sans elle, Photopea remplit tout le document
+        // dès qu'on modifie la forme (constaté le 17/12, fichier t04-test-cercles.psd)
+        vectorMask: { paths: [{ ...s.path, operation: 'combine' }] },
         ...(s.orig ? { vectorOrigination: s.orig } : {}),
       })),
     ],
