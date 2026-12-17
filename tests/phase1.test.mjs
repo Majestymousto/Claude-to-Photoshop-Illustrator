@@ -106,7 +106,7 @@ test('messages exist in English too', () => {
 });
 
 test('font matching picks the nearest embedded weight', () => {
-  const idx = new Map([['montserrat', { family: 'Montserrat', faces: fonts }]]);
+  const idx = new Map([['montserrat', { family: 'Montserrat', faces: fonts.filter((f) => f.family === 'Montserrat') }]]);
   assert.equal(matchFont(idx, 'Montserrat', 600).face.postscript, 'Montserrat-Bold');
   assert.equal(matchFont(idx, 'montserrat', 900).face.postscript, 'Montserrat-ExtraBold');
   assert.equal(matchFont(idx, 'Roboto', 400), null);

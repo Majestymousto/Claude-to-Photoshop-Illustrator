@@ -1,8 +1,235 @@
 {
-  "_comment": "Polices embarquées. Liste provisoire (phase 1) ; complétée en phase 2 (T2.1).",
+  "_comment": "Polices embarquées (SIL OFL 1.1). family/weight/style servent à choisir le fichier ; postscript est le nom écrit dans le PSD.",
   "fonts": [
-    { "family": "Montserrat", "weight": 400, "style": "normal", "postscript": "Montserrat-Regular", "file": "Montserrat-Regular.ttf" },
-    { "family": "Montserrat", "weight": 700, "style": "normal", "postscript": "Montserrat-Bold", "file": "Montserrat-Bold.ttf" },
-    { "family": "Montserrat", "weight": 800, "style": "normal", "postscript": "Montserrat-ExtraBold", "file": "Montserrat-ExtraBold.ttf" }
+    {
+      "family": "Abril Fatface",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "AbrilFatface-Regular",
+      "file": "AbrilFatface-Regular.ttf",
+      "category": "display",
+      "license": "licences/OFL-abrilfatface.txt",
+      "download": "https://fonts.google.com/specimen/Abril+Fatface"
+    },
+    {
+      "family": "Anton",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "Anton-Regular",
+      "file": "Anton-Regular.ttf",
+      "category": "display",
+      "license": "licences/OFL-anton.txt",
+      "download": "https://fonts.google.com/specimen/Anton"
+    },
+    {
+      "family": "Bebas Neue",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "BebasNeue-Regular",
+      "file": "BebasNeue-Regular.ttf",
+      "category": "display",
+      "license": "licences/OFL-bebasneue.txt",
+      "download": "https://fonts.google.com/specimen/Bebas+Neue"
+    },
+    {
+      "family": "DM Serif Display",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "DMSerifDisplay-Regular",
+      "file": "DMSerifDisplay-Regular.ttf",
+      "category": "serif",
+      "license": "licences/OFL-dmserifdisplay.txt",
+      "download": "https://fonts.google.com/specimen/DM+Serif+Display"
+    },
+    {
+      "family": "Dancing Script",
+      "weight": 700,
+      "style": "normal",
+      "postscript": "DancingScript-Bold",
+      "file": "DancingScript-Bold.ttf",
+      "category": "script",
+      "license": "licences/OFL-dancingscript.txt",
+      "download": "https://fonts.google.com/specimen/Dancing+Script"
+    },
+    {
+      "family": "Great Vibes",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "GreatVibes-Regular",
+      "file": "GreatVibes-Regular.ttf",
+      "category": "script",
+      "license": "licences/OFL-greatvibes.txt",
+      "download": "https://fonts.google.com/specimen/Great+Vibes"
+    },
+    {
+      "family": "Inter",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "Inter-Regular",
+      "file": "Inter-Regular.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-inter.txt",
+      "download": "https://fonts.google.com/specimen/Inter"
+    },
+    {
+      "family": "Inter",
+      "weight": 700,
+      "style": "normal",
+      "postscript": "Inter-Bold",
+      "file": "Inter-Bold.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-inter.txt",
+      "download": "https://fonts.google.com/specimen/Inter"
+    },
+    {
+      "family": "Lato",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "Lato-Regular",
+      "file": "Lato-Regular.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-lato.txt",
+      "download": "https://fonts.google.com/specimen/Lato"
+    },
+    {
+      "family": "Lato",
+      "weight": 700,
+      "style": "normal",
+      "postscript": "Lato-Bold",
+      "file": "Lato-Bold.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-lato.txt",
+      "download": "https://fonts.google.com/specimen/Lato"
+    },
+    {
+      "family": "Lora",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "Lora-Regular",
+      "file": "Lora-Regular.ttf",
+      "category": "serif",
+      "license": "licences/OFL-lora.txt",
+      "download": "https://fonts.google.com/specimen/Lora"
+    },
+    {
+      "family": "Lora",
+      "weight": 700,
+      "style": "normal",
+      "postscript": "Lora-Bold",
+      "file": "Lora-Bold.ttf",
+      "category": "serif",
+      "license": "licences/OFL-lora.txt",
+      "download": "https://fonts.google.com/specimen/Lora"
+    },
+    {
+      "family": "Montserrat",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "Montserrat-Regular",
+      "file": "Montserrat-Regular.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-montserrat.txt",
+      "download": "https://fonts.google.com/specimen/Montserrat"
+    },
+    {
+      "family": "Montserrat",
+      "weight": 700,
+      "style": "normal",
+      "postscript": "Montserrat-Bold",
+      "file": "Montserrat-Bold.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-montserrat.txt",
+      "download": "https://fonts.google.com/specimen/Montserrat"
+    },
+    {
+      "family": "Montserrat",
+      "weight": 800,
+      "style": "normal",
+      "postscript": "Montserrat-ExtraBold",
+      "file": "Montserrat-ExtraBold.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-montserrat.txt",
+      "download": "https://fonts.google.com/specimen/Montserrat"
+    },
+    {
+      "family": "Oswald",
+      "weight": 500,
+      "style": "normal",
+      "postscript": "Oswald-Medium",
+      "file": "Oswald-Medium.ttf",
+      "category": "display",
+      "license": "licences/OFL-oswald.txt",
+      "download": "https://fonts.google.com/specimen/Oswald"
+    },
+    {
+      "family": "Oswald",
+      "weight": 700,
+      "style": "normal",
+      "postscript": "Oswald-Bold",
+      "file": "Oswald-Bold.ttf",
+      "category": "display",
+      "license": "licences/OFL-oswald.txt",
+      "download": "https://fonts.google.com/specimen/Oswald"
+    },
+    {
+      "family": "Pacifico",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "Pacifico-Regular",
+      "file": "Pacifico-Regular.ttf",
+      "category": "script",
+      "license": "licences/OFL-pacifico.txt",
+      "download": "https://fonts.google.com/specimen/Pacifico"
+    },
+    {
+      "family": "Playfair Display",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "PlayfairDisplay-Regular",
+      "file": "PlayfairDisplay-Regular.ttf",
+      "category": "serif",
+      "license": "licences/OFL-playfairdisplay.txt",
+      "download": "https://fonts.google.com/specimen/Playfair+Display"
+    },
+    {
+      "family": "Playfair Display",
+      "weight": 700,
+      "style": "normal",
+      "postscript": "PlayfairDisplay-Bold",
+      "file": "PlayfairDisplay-Bold.ttf",
+      "category": "serif",
+      "license": "licences/OFL-playfairdisplay.txt",
+      "download": "https://fonts.google.com/specimen/Playfair+Display"
+    },
+    {
+      "family": "Poppins",
+      "weight": 400,
+      "style": "normal",
+      "postscript": "Poppins-Regular",
+      "file": "Poppins-Regular.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-poppins.txt",
+      "download": "https://fonts.google.com/specimen/Poppins"
+    },
+    {
+      "family": "Poppins",
+      "weight": 600,
+      "style": "normal",
+      "postscript": "Poppins-SemiBold",
+      "file": "Poppins-SemiBold.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-poppins.txt",
+      "download": "https://fonts.google.com/specimen/Poppins"
+    },
+    {
+      "family": "Poppins",
+      "weight": 700,
+      "style": "normal",
+      "postscript": "Poppins-Bold",
+      "file": "Poppins-Bold.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-poppins.txt",
+      "download": "https://fonts.google.com/specimen/Poppins"
+    }
   ]
 }

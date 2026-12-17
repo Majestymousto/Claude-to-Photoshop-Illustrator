@@ -14,7 +14,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 |---|---|---|
 | 0 | Essais techniques : PSD avec texte, rendu des calques, calques de forme, bac à sable claude.ai | ✅ Terminée |
 | 1 | Convention SVG, lecture en arbre de calques, validateur, mode dégradé | ✅ Terminée |
-| 2 | Polices embarquées et rendu de chaque calque | ⏳ À venir |
+| 2 | 14 polices libres embarquées et rendu de chaque calque | ✅ Terminée |
 | 3 | Écriture du PSD (calques image, texte, forme, groupes) | ⏳ |
 | 4 | Export Illustrator (SVG nettoyé + script de calques) | ⏳ |
 | 5 | Rapport d'export et commande unique | ⏳ |
@@ -33,13 +33,11 @@ Détails : [docs/environnement.md](docs/environnement.md), [docs/phase-0-resulta
 
 ## Ce que le skill livrera
 
-Pour chaque design, 5 fichiers :
+Seulement ce que la personne demande, pour ne pas faire de travail inutile :
 
-1. `nom.psd` : calques séparés et nommés, texte modifiable, formes modifiables
-2. `nom-illustrator.svg` : texte modifiable, groupes nommés
-3. `calques-illustrator.jsx` : script qui transforme les groupes en calques dans Illustrator
-4. `nom-apercu.png` : aperçu
-5. `rapport.md` : ce qui est modifiable, ce qui est en image, les polices à installer
+- `nom.psd` (si elle parle de Photoshop ou de PSD) : calques séparés et nommés, texte modifiable, formes modifiables
+- `nom-illustrator.svg` + `calques-illustrator.jsx` (si elle parle d'Illustrator) : texte modifiable, groupes changés en calques par le script
+- toujours : `nom-apercu.png` (aperçu) et `rapport.md` (ce qui est modifiable, ce qui est en image, les polices à installer)
 
 ## Sens inverse (prévu)
 
@@ -89,8 +87,8 @@ spikes/                essais techniques de la phase 0
 
 ### Pile technique
 
-Node.js 18+, sans module natif : [ag-psd](https://github.com/Agamnentzar/ag-psd) (MIT), [@resvg/resvg-wasm](https://github.com/yisibl/resvg-js) (MPL-2.0), [@xmldom/xmldom](https://github.com/xmldom/xmldom) (MIT), jpeg-js (BSD-3). Polices libres SIL OFL 1.1.
+Node.js 18+, sans module natif : [ag-psd](https://github.com/Agamnentzar/ag-psd) (MIT), [@resvg/resvg-wasm](https://github.com/yisibl/resvg-js) (MPL-2.0), [@xmldom/xmldom](https://github.com/xmldom/xmldom) (MIT), jpeg-js (BSD-3). 14 polices libres SIL OFL 1.1 (Montserrat, Poppins, Inter, Lato, Oswald, Bebas Neue, Anton, Playfair Display, Lora, DM Serif Display, Abril Fatface, Pacifico, Great Vibes, Dancing Script) : voir [la liste](skill/design-to-psd/reference/polices.md).
 
 ## Licence
 
-Code sous licence MIT. Polices sous licence SIL Open Font License 1.1 (voir `skill/design-to-psd/fonts/OFL.txt`).
+Code sous licence MIT. Polices sous licence SIL Open Font License 1.1 (voir `skill/design-to-psd/fonts/licences/`).
