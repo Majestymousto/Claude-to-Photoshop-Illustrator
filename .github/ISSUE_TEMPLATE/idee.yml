@@ -1,0 +1,16 @@
+name: Idée / Amélioration
+description: Proposer une nouvelle possibilité
+labels: [amélioration]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Quel est le besoin ?
+      description: Ce que tu voudrais faire, et pourquoi.
+    validations:
+      required: true
+  - type: textarea
+    id: exemple
+    attributes:
+      label: Exemple
+      description: Une demande à Claude, un design ou un PSD qui illustre l'idée.

@@ -1,5 +1,7 @@
 # design-to-psd
 
+🇫🇷 Français · [🇬🇧 English](README.en.md)
+
 [![Tests](https://github.com/Majestymousto/skill-claude-psd/actions/workflows/tests.yml/badge.svg)](https://github.com/Majestymousto/skill-claude-psd/actions/workflows/tests.yml)
 
 **Transforme un design fait avec Claude en PSD à calques pour Photoshop, et en SVG pour Illustrator.**
@@ -10,7 +12,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 
 ## État du projet
 
-🚧 En développement — version 0.6.0. Le skill est déjà utilisable.
+Version 0.9.0 : le skill est utilisable. La version 1.0 sortira après la recette manuelle complète.
 
 | Phase | Contenu | État |
 |---|---|---|
@@ -23,7 +25,8 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 | 5 bis | **Sens inverse** : un PSD existant redevient un design modifiable (textes et formes modifiables, le reste en image), Claude le retravaille, on ressort un PSD + un aperçu | ✅ Terminée |
 | 6 | Le skill : SKILL.md, limites, 10 designs d'exemple, installation par commande | ✅ Terminée |
 | 7 | Tests automatiques à chaque commit (structure, textes, fidélité, validateur, hors ligne, taille et temps, relecture psd-tools) + grille de recette manuelle | ✅ Terminée |
-| 8–9 | Dépôt public, documentation et lancement | ⏳ |
+| 8 | Dépôt public : licence MIT, composants tiers, README français et anglais, guide de contribution, code de conduite, sécurité, journal des versions, modèles d'issues, publication automatique du zip | ✅ Terminée |
+| 9 | Recette manuelle complète (Photoshop, Illustrator, Inkscape, GIMP, 3 surfaces Claude) puis version 1.0 | ⏳ |
 
 ### Ce qui est déjà prouvé (phase 0)
 
@@ -50,7 +53,7 @@ npx skills add Majestymousto/skill-claude-psd
 
 **À la main** : copie le dossier `skill/design-to-psd` dans `~/.claude/skills/` (ou `.claude/skills/` dans ton projet).
 
-**claude.ai** : compresse le dossier `skill/design-to-psd` en zip, puis Personnaliser > Skills > ajouter, et active-le.
+**claude.ai** : télécharge `design-to-psd.zip` dans la page [Releases](https://github.com/Majestymousto/skill-claude-psd/releases) (ou compresse toi-même le dossier `skill/design-to-psd`), puis Personnaliser > Skills > ajouter, et active-le.
 
 Ensuite, demande simplement à Claude : « Fais-moi une affiche pour ma boutique, en PSD » ou « Modifie le prix dans ce PSD ».
 
@@ -115,7 +118,7 @@ Le validateur explique chaque erreur en clair (français ou anglais, option `--l
 
 ```
 ✘ Invalide — tests/svg/faux/02-police-inconnue.svg
-  • [FONT_UNKNOWN] La police « Comic Sans MS » (calque « Titre ») n'est pas embarquée. Choisis-en une de la liste : Montserrat.
+  • [FONT_UNKNOWN] La police « Comic Sans MS » (calque « Titre ») n'est pas embarquée. Choisis-en une de la liste : Abril Fatface, Anton, Bebas Neue, …
 ```
 
 ### Organisation
@@ -129,12 +132,19 @@ tests/                 tests automatiques et SVG de test (bons et faux)
 examples/              les 10 designs du corpus de test
 docs/                  résultats des essais et documentation
 spikes/                essais techniques de la phase 0
+.github/               intégration continue, publication, modèles d'issues
 ```
 
 ### Pile technique
 
 Node.js 18+, sans module natif : [ag-psd](https://github.com/Agamnentzar/ag-psd) (MIT), [@resvg/resvg-wasm](https://github.com/yisibl/resvg-js) (MPL-2.0), [@xmldom/xmldom](https://github.com/xmldom/xmldom) (MIT), jpeg-js (BSD-3). 14 polices libres SIL OFL 1.1 (Montserrat, Poppins, Inter, Lato, Oswald, Bebas Neue, Anton, Playfair Display, Lora, DM Serif Display, Abril Fatface, Pacifico, Great Vibes, Dancing Script) : voir [la liste](skill/design-to-psd/reference/polices.md).
 
+## Contribuer
+
+Les contributions sont bienvenues : lis [CONTRIBUTING.md](CONTRIBUTING.md) et le [code de conduite](CODE_OF_CONDUCT.md). Pour une faille de sécurité, voir [SECURITY.md](SECURITY.md). Historique : [CHANGELOG.md](CHANGELOG.md).
+
 ## Licence
 
-Code sous licence MIT. Polices sous licence SIL Open Font License 1.1 (voir `skill/design-to-psd/fonts/licences/`).
+Code sous [licence MIT](LICENSE). Polices sous licence SIL Open Font License 1.1 (voir `skill/design-to-psd/fonts/licences/`). Bibliothèques incluses : [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Photoshop et Illustrator sont des marques d'Adobe. Claude est une marque d'Anthropic. Ce projet n'est affilié à aucune de ces sociétés.

@@ -1,0 +1,32 @@
+name: Problème / Bug
+description: Un export ou un import ne donne pas le bon résultat
+labels: [bug]
+body:
+  - type: textarea
+    id: quoi
+    attributes:
+      label: Que se passe-t-il ?
+      description: Ce que tu as demandé, ce que tu as obtenu, ce que tu attendais.
+    validations:
+      required: true
+  - type: dropdown
+    id: logiciel
+    attributes:
+      label: Logiciel d'ouverture
+      options: [Photopea, Photoshop, Illustrator, Inkscape, GIMP, Autre]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version du logiciel
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Où le skill a tourné
+      options: [claude.ai, Claude Code, API, En local (node)]
+  - type: textarea
+    id: fichiers
+    attributes:
+      label: Fichiers
+      description: Joins le SVG ou le PSD (zippé) et une capture si possible. Pas de fichier confidentiel.

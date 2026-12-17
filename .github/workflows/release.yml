@@ -1,0 +1,32 @@
+name: Publication
+
+# Pousser un tag vX.Y.Z crée une release GitHub avec le zip du skill, prêt à téléverser sur claude.ai.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Fabriquer design-to-psd.zip
+        run: |
+          npm run build
+          cd skill && zip -r -X ../design-to-psd.zip design-to-psd -x '*/.DS_Store'
+      - name: Créer la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" design-to-psd.zip \
+            --title "design-to-psd $GITHUB_REF_NAME" \
+            --notes "Voir CHANGELOG.md. Pour claude.ai : télécharge design-to-psd.zip, puis Personnaliser > Skills > ajouter."

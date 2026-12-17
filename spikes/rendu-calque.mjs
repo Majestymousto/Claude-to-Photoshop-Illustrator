@@ -21,7 +21,7 @@ export async function initRenderer() {
 }
 
 export const fontBuffers = ['Montserrat-Regular.ttf', 'Montserrat-Bold.ttf', 'Montserrat-ExtraBold.ttf']
-  .map((f) => new Uint8Array(readFileSync(join(root, 'fonts', f))));
+  .map((f) => new Uint8Array(readFileSync(join(root, 'skill', 'design-to-psd', 'fonts', f))));
 
 /** Rend un SVG en RGBA brut. resvg renvoie des pixels PRÉMULTIPLIÉS (mesuré) ;
  *  ag-psd attend du RGBA droit, d'où unpremultiply(). */

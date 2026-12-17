@@ -1,1 +1,10 @@
 node_modules/
+# Fichiers générés (essais, exports, zip) : à refabriquer avec les commandes du README
+out/
+build/
+exports/
+recette/
+*-export/
+*-import/
+design-to-psd.zip
+.DS_Store

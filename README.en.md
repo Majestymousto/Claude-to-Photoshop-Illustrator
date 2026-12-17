@@ -1,0 +1,91 @@
+# design-to-psd
+
+[🇫🇷 Français](README.md) · 🇬🇧 English
+
+[![Tests](https://github.com/Majestymousto/skill-claude-psd/actions/workflows/tests.yml/badge.svg)](https://github.com/Majestymousto/skill-claude-psd/actions/workflows/tests.yml)
+
+**Turns a design made with Claude into a layered Photoshop PSD, and into an SVG for Illustrator. Also reopens an existing PSD so Claude can edit it.**
+
+Ask Claude for a visual (poster, flyer, 1080 × 1080 post, story, YouTube thumbnail, business card…) and get a clean PSD: every element is a well-named layer ("Title", "Price", "Product photo"), text stays editable text, and shape colours change in one click.
+
+> Community project, open source (MIT), **not affiliated with Anthropic or Adobe**.
+
+## Status
+
+Version 0.9.0: the skill works. Version 1.0 will follow the full manual test pass (Photoshop, Illustrator, Inkscape, GIMP, three Claude surfaces), see [docs/recette.md](docs/recette.md).
+
+## Install
+
+**Claude Code**:
+
+```
+/plugin marketplace add Majestymousto/skill-claude-psd
+/plugin install design-to-psd@design-to-psd
+```
+
+**With the community `skills` tool** (Claude Code, Cursor, Codex…):
+
+```bash
+npx skills add Majestymousto/skill-claude-psd
+```
+
+**By hand**: copy `skill/design-to-psd` into `~/.claude/skills/` (or `.claude/skills/` in your project).
+
+**claude.ai**: download `design-to-psd.zip` from [Releases](https://github.com/Majestymousto/skill-claude-psd/releases) (or zip `skill/design-to-psd` yourself), then Customize > Skills > add, and turn it on.
+
+Then just ask: "Make a poster for my shop, as a PSD" or "Change the price in this PSD".
+
+## What you get
+
+Only what you ask for:
+
+- `name.psd` (when you mention Photoshop or PSD): separate named layers, editable text, editable shapes
+- `name-illustrator.svg` + `calques-illustrator.jsx` (when you mention Illustrator): editable text, groups turned into layers by the script
+- always: `name-apercu.png` (preview) and `rapport.md` (what is editable, what is an image and why, fonts to install)
+
+## Reverse direction: edit an existing PSD
+
+Give Claude a PSD and ask for a change ("change the price", "make a story version", "make it red"). The skill reads the PSD as layers, Claude edits it, and you get a new layered PSD and a preview.
+
+- **Texts** and **flat-colour shapes** come back editable.
+- Photos, smart objects and layers with effects come back as images, in place.
+- A missing font is replaced by the closest of the 14 embedded fonts (Arial → Inter, Times → Lora…), and the report says so.
+- Layer effects (shadow, stroke…) and adjustment layers are not kept: the report says so too.
+
+```bash
+node skill/design-to-psd/scripts/export.mjs import client.psd                # → client.svg to edit + original image + report
+node skill/design-to-psd/scripts/export.mjs client-import/client.svg --psd   # → new PSD + preview
+```
+
+## How it works
+
+Claude draws the design as an SVG following one simple rule: each layer is a `<g data-layer="Name" data-type="…">` group. Full convention: [skill/design-to-psd/reference/convention-svg.md](skill/design-to-psd/reference/convention-svg.md). An offline Node script reads the SVG, checks the rule, renders each layer and writes the PSD. No install, no network, Node 18+, and it runs inside the claude.ai sandbox.
+
+## Examples
+
+10 ready-to-export designs in [`examples/`](examples/): promo poster, post with groups, story, YouTube thumbnail (shadows, gradient), business card at 300 dpi, wide banner, menu, invitation (script fonts), logo, ebook cover.
+
+## Development
+
+```bash
+npm install
+npm test                                        # automated tests (also run on every commit, Node 18/20/22)
+npm run build                                   # builds skill/design-to-psd/scripts/export.mjs (self-contained)
+node src/cli.mjs my-design.svg --psd            # PSD + preview + report
+node src/cli.mjs my-design.svg --illustrator    # Illustrator SVG + layer script + preview + report
+node src/cli.mjs my-design.svg --all --scale 2  # everything, double resolution
+node src/cli.mjs import file.psd                # reverse direction
+node src/check.mjs my-design.svg --lang en      # check a design and list its layers
+```
+
+Stack: [ag-psd](https://github.com/Agamnentzar/ag-psd) (MIT), [@resvg/resvg-wasm](https://github.com/yisibl/resvg-js) (MPL-2.0), [@xmldom/xmldom](https://github.com/xmldom/xmldom) (MIT), jpeg-js (BSD-3), and 14 free SIL OFL 1.1 font families ([list](skill/design-to-psd/reference/polices.md)).
+
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) (in French, English pull requests are fine too) and the [code of conduct](CODE_OF_CONDUCT.md). Security issues: [SECURITY.md](SECURITY.md). History: [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+Code under the [MIT licence](LICENSE). Fonts under the SIL Open Font License 1.1 (`skill/design-to-psd/fonts/licences/`). Bundled libraries: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Photoshop and Illustrator are trademarks of Adobe. Claude is a trademark of Anthropic. This project is not affiliated with either company.
