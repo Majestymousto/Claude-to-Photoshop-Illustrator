@@ -8,3 +8,8 @@ recette/
 *-import/
 design-to-psd.zip
 .DS_Store
+
+# Installations locales du skill (npx skills add), à ne pas publier
+.agents/
+.claude/
+skills-lock.json
