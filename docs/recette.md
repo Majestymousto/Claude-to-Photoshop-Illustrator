@@ -29,6 +29,15 @@ Coche chaque case, et ajoute une capture dans `docs/captures/` si un cas échoue
 
 Déjà vérifié pendant le développement (17/12/2026, Photopea) : texte modifiable avec la bonne police (essai T0.2), couleur des formes modifiable en un clic sans toucher au fond (essai T0.4, méthode « combine »).
 
+### Résultats sur de vrais designs faits par le skill (Photopea)
+
+| Date | Design | Ce qui est validé | Résultat |
+|---|---|---|---|
+| 17/12/2026 | Affiche « Majesty Shop » 1080 × 1350 (claude.ai) | Ouverture sans erreur, calques nommés (Nom boutique, Promo, Remise, Date de fin, Fond), groupe « Couronne » ouvert, texte modifié (Montserrat Black Italic reconnu), couleur de la forme couronne changée par double-clic | ✅ |
+| 18/12/2026 | Affiche « ASHU, Fête de la République » 2160 × 2348, résolution ×2 | Ouverture sans erreur, une quinzaine de calques nommés, vraies photos à leur place, groupe « Photo dans la forme » avec photo complète masquée, calques masqués respectés, formes de couleur (verte, orange), fond en dégradé, texte Montserrat ExtraBold modifiable | ✅ |
+
+Conclusion : la colonne **Photopea** est validée sur des designs réels. Elle est à cocher pour chaque exemple du corpus avant la 1.0, mais aucun défaut n'a été trouvé.
+
 ## 2. Sens inverse
 
 | Essai | Résultat attendu | OK |
@@ -41,7 +50,7 @@ Déjà vérifié pendant le développement (17/12/2026, Photopea) : texte modifi
 
 | Surface | Installation | Demande de test | Fichiers reçus | OK |
 |---|---|---|---|---|
-| claude.ai | zip de `skill/design-to-psd` dans Personnaliser > Skills | « Fais une affiche promo en PSD » | PSD + aperçu + rapport | ☐ |
+| claude.ai | zip de `skill/design-to-psd` dans Personnaliser > Skills | « Fais une affiche promo en PSD » | PSD + aperçu + rapport | ✅ 17/12/2026 : 2 PSD (post et story) + aperçus, questions posées avant de dessiner, polices et « Mettre à jour » expliqués |
 | Claude Code | `/plugin marketplace add Majestymousto/skill-claude-psd` puis `/plugin install design-to-psd@design-to-psd` | « Fais une miniature YouTube pour Illustrator » | SVG + .jsx + aperçu + rapport | ☐ |
 | API (Agent Skills) | envoi du dossier du skill | « Retouche ce PSD : change le titre » | PSD + aperçu + rapport | ☐ |
 
