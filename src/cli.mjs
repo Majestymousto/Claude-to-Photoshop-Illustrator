@@ -12,6 +12,7 @@ import { buildPsd } from './write-psd.mjs';
 import { buildIllustratorSvg } from './write-ai-svg.mjs';
 import { buildReport } from './report.mjs';
 import { importPsd } from './import-psd.mjs';
+import { initPdfium, importPdf, PdfImportError } from './import-pdf.mjs';
 import { buildImportReport, noteMessage } from './import-report.mjs';
 import { formatCheck } from './check-format.mjs';
 import { sceneToJSON } from './parse.mjs';
@@ -26,6 +27,7 @@ export function locateAssets() {
   return {
     wasm,
     fonts: dirname(first([join(here, '..', 'fonts', 'fonts.json'), join(here, '..', 'skill', 'design-to-psd', 'fonts', 'fonts.json')]) || '.'),
+    pdfium: first([join(here, 'pdfium.wasm'), join(here, '..', 'node_modules', '@embedpdf', 'pdfium', 'dist', 'pdfium.wasm')]),
     jsx: first([join(here, 'calques-illustrator.jsx'), join(here, '..', 'skill', 'design-to-psd', 'scripts', 'calques-illustrator.jsx')]),
   };
 }
@@ -49,7 +51,7 @@ function fontSet(assets, opts, withBuffers = true) {
 }
 
 export function parseArgs(argv) {
-  const o = { input: null, out: null, psd: false, illustrator: false, scale: 1, dpi: 72, lang: 'fr', json: false, name: null, fonts: [] };
+  const o = { input: null, out: null, psd: false, illustrator: false, scale: 1, dpi: 72, page: 1, dpiSet: false, lang: 'fr', json: false, name: null, fonts: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--psd') o.psd = true;
@@ -60,7 +62,8 @@ export function parseArgs(argv) {
     else if (a === '--name') o.name = argv[++i];
     else if (a === '--fonts' || a === '--font') o.fonts.push(argv[++i]);
     else if (a === '--scale') o.scale = Number(argv[++i]);
-    else if (a === '--dpi') o.dpi = Number(argv[++i]);
+    else if (a === '--dpi') { o.dpi = Number(argv[++i]); o.dpiSet = true; }
+    else if (a === '--page') o.page = Number(argv[++i]);
     else if (a === '--lang') o.lang = argv[++i] === 'en' ? 'en' : 'fr';
     else if (a === '-h' || a === '--help') o.help = true;
     else if (!a.startsWith('-') && !o.input) o.input = a;
@@ -68,6 +71,7 @@ export function parseArgs(argv) {
   }
   if (![1, 2, 3].includes(o.scale)) throw new Error('--scale doit valoir 1, 2 ou 3');
   if (!(o.dpi > 0)) throw new Error('--dpi doit être un nombre positif');
+  if (!(Number.isInteger(o.page) && o.page >= 1)) throw new Error('--page doit être un numéro de page (1, 2, 3…)');
   return o;
 }
 
@@ -105,24 +109,48 @@ export async function runExport(opts) {
 }
 
 /** Reverse direction: PSD → convention SVG (to edit) + original image + preview + report. */
+const PDF_ERRORS = {
+  fr: { PDF_PASSWORD: 'Ce PDF est protégé par un mot de passe. Ouvre-le, enregistre une copie sans protection (si tu en as le droit), puis réessaie.', PDF_SECURITY: 'Ce PDF utilise une protection non prise en charge : il ne peut pas être lu.', PDF_UNREADABLE: 'Ce fichier PDF est illisible ou abîmé.', PDF_PAGE_RANGE: (d) => `La page ${d.page} n’existe pas : ce PDF a ${d.pages} page(s).` },
+  en: { PDF_PASSWORD: 'This PDF is password-protected. Open it, save an unprotected copy (if you are allowed to), then try again.', PDF_SECURITY: 'This PDF uses an unsupported protection: it cannot be read.', PDF_UNREADABLE: 'This PDF file is unreadable or damaged.', PDF_PAGE_RANGE: (d) => `Page ${d.page} does not exist: this PDF has ${d.pages} page(s).` },
+};
+function pdfErrorMessage(e, lang) { const m = (PDF_ERRORS[lang] || PDF_ERRORS.fr)[e.code]; return typeof m === 'function' ? m(e.detail || {}) : m || e.code; }
+
 export async function runImport(opts) {
   const t0 = Date.now();
   const assets = locateAssets();
   const { fonts, warnings: fontWarnings } = fontSet(assets, opts);
   await initRenderer(readFileSync(assets.wasm), fonts.buffers);
-  const r = importPsd(new Uint8Array(readFileSync(opts.input)), { fontsList: fonts.list });
-  const v = validateSvg(r.svg, { fonts: fonts.list, lang: opts.lang });
+  const bytes = new Uint8Array(readFileSync(opts.input));
+  const isPdf = Buffer.from(bytes.subarray(0, 1024)).toString('latin1').includes('%PDF-');
+  let r;
+  if (isPdf) {
+    if (!assets.pdfium) throw new Error('pdfium.wasm introuvable à côté du script');
+    await initPdfium(readFileSync(assets.pdfium));
+    try { r = importPdf(bytes, { fontsList: fonts.list, page: opts.page, dpi: opts.dpi }); }
+    catch (e) { if (e instanceof PdfImportError) return { ok: false, pdfError: e.code, detail: e.detail, errors: [{ code: e.code, message: pdfErrorMessage(e, opts.lang) }], notes: [], files: [], ms: Date.now() - t0 }; throw e; }
+  } else {
+    r = importPsd(bytes, { fontsList: fonts.list });
+  }
   const name = opts.name || basename(opts.input, extname(opts.input));
   const out = resolve(opts.out || join(dirname(opts.input), `${name}-import`));
   mkdirSync(out, { recursive: true });
+  const pdf = isPdf ? { page: r.page, pageCount: r.pageCount, dpi: opts.dpi } : null;
+  if (isPdf && r.scanned) {
+    const files = [`${name}-original.png`, 'import-rapport.md'];
+    writeFileSync(join(out, files[0]), r.composite);
+    const notes = [{ layer: '—', code: 'PDF_SCANNED' }];
+    writeFileSync(join(out, 'import-rapport.md'), buildImportReport({ name, svgFile: null, files, layers: [], notes, lang: opts.lang, pdf }));
+    return { ok: true, scanned: true, out, files, errors: [], notes: notes.map((n) => ({ ...n, message: noteMessage(n, opts.lang) })), pages: r.pageCount, ms: Date.now() - t0 };
+  }
+  const v = validateSvg(r.svg, { fonts: fonts.list, lang: opts.lang });
   const files = [];
   const write = (f, data) => { writeFileSync(join(out, f), data); files.push(f); };
   write(`${name}.svg`, r.svg);
   if (r.composite) write(`${name}-original.png`, r.composite);
   write(`${name}-apercu.png`, renderFull(r.svg).png);
   files.push('import-rapport.md');
-  writeFileSync(join(out, 'import-rapport.md'), buildImportReport({ name, svgFile: `${name}.svg`, files, layers: r.layers, notes: r.notes, lang: opts.lang }));
-  return { ok: v.ok, out, files, errors: v.errors, notes: [...fontWarnings.map((w) => ({ layer: '—', code: w.code, message: w.message })), ...r.notes.map((n) => ({ ...n, message: noteMessage(n, opts.lang) }))], ms: Date.now() - t0 };
+  writeFileSync(join(out, 'import-rapport.md'), buildImportReport({ name, svgFile: `${name}.svg`, files, layers: r.layers, notes: r.notes, lang: opts.lang, pdf }));
+  return { ok: v.ok, out, files, errors: v.errors, ...(pdf ? { pages: r.pageCount, page: r.page } : {}), notes: [...fontWarnings.map((w) => ({ layer: '—', code: w.code, message: w.message })), ...r.notes.map((n) => ({ ...n, message: noteMessage(n, opts.lang) }))], ms: Date.now() - t0 };
 }
 
 const USAGE = `Utilisation : node export.mjs design.svg [--psd] [--illustrator] [--out dossier] [--scale 1|2|3] [--dpi 72|300] [--lang fr|en]
@@ -131,7 +159,7 @@ const USAGE = `Utilisation : node export.mjs design.svg [--psd] [--illustrator] 
   --fonts chemin police (.ttf/.otf) ou dossier de polices fournies par toi (répétable)
   sans les deux : seulement l'aperçu PNG et le rapport (vérification rapide)
 Vérifier un design : node export.mjs check design.svg [--json]
-Sens inverse : node export.mjs import fichier.psd [--out dossier] [--lang fr|en]
+Sens inverse : node export.mjs import fichier.psd|fichier.pdf [--page N] [--dpi 72] [--out dossier] [--lang fr|en]
   → un SVG à modifier, l'image d'origine, un aperçu et un rapport`;
 
 export async function main(argv) {
@@ -152,7 +180,8 @@ export async function main(argv) {
   if (importMode) {
     const r = await runImport(o);
     if (o.json) { console.log(JSON.stringify(r, null, 2)); return r.ok ? 0 : 1; }
-    console.log(`${o.lang === 'en' ? 'Imported' : 'Importé'} (${r.ms} ms) → ${r.out}`);
+    if (r.pdfError) { console.error(r.errors[0].message); return 1; }
+    console.log(`${o.lang === 'en' ? 'Imported' : 'Importé'} (${r.ms} ms) → ${r.out}${r.pages ? ` (page ${r.page || 1}/${r.pages})` : ''}`);
     for (const f of r.files) console.log(`  ${f}`);
     for (const n of r.notes) console.log(`  ! ${n.layer} : ${n.message}`);
     for (const e of r.errors) console.log(`  ✘ ${e.message}`);

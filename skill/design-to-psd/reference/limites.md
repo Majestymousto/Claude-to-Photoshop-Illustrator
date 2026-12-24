@@ -40,3 +40,25 @@ Known behaviours:
 | Adjustment layers (curves, levels…) | Skipped (listed in the report) |
 | Paragraph (box) text | Approximate position; only manual line breaks are kept |
 | Several styles in one text | One style kept |
+
+## Reverse direction from a PDF (PDF → SVG → PSD)
+
+If the user has both the PDF and an image of the same document, use the PDF: its texts, fonts, sizes and positions are read exactly instead of being estimated from pixels.
+
+| In the PDF | After import |
+|---|---|
+| Text with a Unicode mapping | Editable text, one `<text>` per line; columns are not merged |
+| Font embedded in the skill (subset prefix removed) | Same font, weight and PostScript name |
+| Other font | Closest embedded font (listed in the report); provide the font file with `--fonts` to keep it |
+| Letter spacing | `font-kerning` and `letter-spacing` chosen to match the PDF widths |
+| Flat fill (rectangle, circle, path) | Editable shape |
+| Straight stroked line (rule) | Filled rectangle, editable |
+| Other stroked path | Shape with a stroke: editable in the SVG, image in the PSD |
+| Image | Image (embedded PNG) |
+| Gradient, pattern, shading, complex effect | Image cut from the page render (listed in the report) |
+| Text without a Unicode mapping | Image, listed in the report: the content is never guessed |
+| Scanned page (an image, no text) | Only `*-original.png`: rebuild with the "reproduce an existing image" method |
+| Password-protected PDF | Refused with a clear message, no bypass |
+| Several pages | One page per import (`--page N`, default 1); the report gives the page count |
+| Rotation, CropBox | Applied: the SVG has the size and orientation of the page as displayed |
+| Size | `--dpi 72` (default) = 1 px per point; `--dpi 150` or `300` for more pixels |

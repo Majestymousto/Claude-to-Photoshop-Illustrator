@@ -62,7 +62,8 @@ Every visible element lives inside a layer. A layer is a `<g>` with two attribut
 </g>
 ```
 
-- Allowed attributes (on `<text>`, or on a parent `<g>`): `font-family`, `font-weight`, `font-style`, `font-size`, `fill`, `text-anchor` (`start`, `middle`, `end`), `letter-spacing`, `opacity`.
+- Allowed attributes (on `<text>`, or on a parent `<g>`): `font-family`, `font-weight`, `font-style`, `font-size`, `fill`, `text-anchor` (`start`, `middle`, `end`), `letter-spacing`, `font-kerning`, `opacity`.
+- `font-kerning`: `auto` (default) or `normal` keeps the font's kerning; `none` turns it off. Write it as an attribute (`font-kerning="none"`) or in `style="font-kerning:none"`, on the `<text>` or on a parent `<g>`. The preview and the PSD follow it (`none` exports with automatic kerning off and kerning 0, so Photoshop does not reapply it). Use `none` when the original document was set without kerning: it changes the width of a line by a few pixels (for example 228 px with kerning, 233 px without, for a 25-character date in Inter 18.75 px).
 - `font-family` must be one of the embedded fonts (see `polices.md`). Write the family name only, without fallbacks like `, sans-serif`.
 - `font-size` in pixels.
 - Forbidden: vertical text (`writing-mode`), text on a path (`<textPath>`), rotated characters (`rotate`).

@@ -140,9 +140,16 @@ export function readText(layerEl) {
     fill: get('fill') || '#000000',
     anchor: (get('text-anchor') || 'start').toLowerCase(),
     letterSpacing: Number.isFinite(parsePx(get('letter-spacing'))) ? parsePx(get('letter-spacing')) : 0,
+    kerning: readKerning(get('font-kerning')),
     lineHeight: gaps.length ? gaps[0] : null,
     styledRuns: elementChildren(textEl).some((ts) => tag(ts) === 'tspan' && ['fill', 'font-weight', 'font-size', 'font-family', 'font-style'].some((p) => ownProp(ts, p) !== undefined)),
   };
+}
+
+/** font-kerning: auto (default) | normal | none. Anything else counts as auto. */
+function readKerning(v) {
+  const k = String(v || 'auto').trim().toLowerCase();
+  return k === 'none' || k === 'normal' ? k : 'auto';
 }
 
 /** Collapses whitespace like SVG does by default (xml:space="default"). */

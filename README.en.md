@@ -61,6 +61,20 @@ node skill/design-to-psd/scripts/export.mjs import client.psd                # �
 node skill/design-to-psd/scripts/export.mjs client-import/client.svg --psd   # → new PSD + preview
 ```
 
+### From a PDF
+
+A native PDF (exported from Word, InDesign, Canva…) already holds its texts, fonts, sizes and positions: the skill **reads** them instead of guessing from an image. If you have both the PDF and an image of the same document, give the PDF.
+
+```bash
+node skill/design-to-psd/scripts/export.mjs import client.pdf --page 1 --out work   # --dpi 150 for more pixels
+```
+
+- One text line = one editable text layer (columns stay apart), with matching kerning and spacing.
+- Flat fills and rules become editable shapes, images stay images, gradients become images.
+- A font the skill does not embed is replaced by the closest one, and the report says so.
+- Scanned PDF (just an image): only the original image is produced; Claude then rebuilds the design by hand.
+- Password-protected PDF: refused with a clear message.
+
 ## How it works
 
 Claude draws the design as an SVG following one simple rule: each layer is a `<g data-layer="Name" data-type="…">` group. Full convention: [skill/design-to-psd/reference/convention-svg.md](skill/design-to-psd/reference/convention-svg.md). An offline Node script reads the SVG, checks the rule, renders each layer and writes the PSD. No install, no network, Node 18+, and it runs inside the claude.ai sandbox.
@@ -79,6 +93,7 @@ node src/cli.mjs my-design.svg --psd            # PSD + preview + report
 node src/cli.mjs my-design.svg --illustrator    # Illustrator SVG + layer script + preview + report
 node src/cli.mjs my-design.svg --all --scale 2  # everything, double resolution
 node src/cli.mjs import file.psd                # reverse direction
+node src/cli.mjs import file.pdf --page 1       # reverse direction from a PDF
 node src/check.mjs my-design.svg --lang en      # check a design and list its layers
 ```
 

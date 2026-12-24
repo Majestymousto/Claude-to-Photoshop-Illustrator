@@ -24,7 +24,8 @@ export function buildTextData(layer, scale = 1) {
     fontSize: t.fontSize * scale,
     fillColor: { r: fill.r, g: fill.g, b: fill.b },
     tracking: t.letterSpacing ? Math.round((t.letterSpacing / t.fontSize) * 1000) : 0,
-    autoKerning: true,
+    // font-kerning:none → no automatic kerning in Photoshop either (the preview draws it without kerning).
+    ...(t.kerning === 'none' ? { autoKerning: false, kerning: 0 } : { autoKerning: true }),
     ...(fakeItalic ? { fauxItalic: true } : {}),
   };
   if (t.lines.length > 1 && Number.isFinite(t.lineHeight) && t.lineHeight > 0) {

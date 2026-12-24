@@ -1,6 +1,6 @@
 ---
 name: design-to-psd
-description: Turns a design (poster, social post, story, thumbnail, banner, flyer, menu, invitation, business card, logo, book cover) into a layered Photoshop PSD with editable text and shapes, and/or an Illustrator-ready SVG with named layers. Also opens an existing PSD so it can be edited and exported again. Use when the user asks for a PSD, a Photoshop or Photopea file, an Illustrator/AI/vector file with layers, "editable layers", or wants to modify a PSD they provide. Do not use for a plain image request (PNG/JPG only) with no editable file. Community project, not affiliated with Anthropic or Adobe.
+description: Turns a design (poster, social post, story, thumbnail, banner, flyer, menu, invitation, business card, logo, book cover) into a layered Photoshop PSD with editable text and shapes, and/or an Illustrator-ready SVG with named layers. Also opens an existing PSD or PDF so it can be edited and exported again (a native PDF gives its real texts, fonts and positions). Use when the user asks for a PSD, a Photoshop or Photopea file, an Illustrator/AI/vector file with layers, "editable layers", or wants to modify or recreate a PSD or PDF they provide. Do not use for a plain image request (PNG/JPG only) with no editable file. Community project, not affiliated with Anthropic or Adobe.
 ---
 
 # design-to-psd
@@ -52,6 +52,16 @@ node SKILL_DIR/scripts/export.mjs design.svg --psd --fonts brand-fonts/ --out ou
 
 The PSD then uses the brand font, and the report reminds the user to install the same file on the computer that opens it. Only if the user has no file, use the closest embedded font and say which one.
 
+### Reproduce an existing image exactly
+
+When the user wants an existing document (image or screenshot) rebuilt as layers:
+
+1. Measure in the image the ink box (left, right, top, bottom) and the baseline of every text.
+2. Pick font, weight and size with `letter-spacing` at 0, and test with and without kerning (`font-kerning="none"`). Keep the version whose width is closest.
+3. Use `letter-spacing` only as a last resort: it fixes both ends but shifts the letters in the middle.
+4. Measure widths on the exporter's own preview (`*-apercu.png`), never with another text engine.
+5. Overlay the preview on the original and fix every gap larger than 1 px.
+
 ## 3. Check, then export
 
 ```bash
@@ -63,11 +73,16 @@ If `check` fails, fix the SVG using the messages and run it again. Do not show t
 
 Exit codes: `0` done, `1` design to fix, `2` wrong command.
 
-## 4. Edit a PSD the user provides (reverse direction)
+## 4. Edit a PSD or PDF the user provides (reverse direction)
 
 ```bash
 node SKILL_DIR/scripts/export.mjs import client.psd --out work   # add --fonts … if the user gave the PSD's fonts
+node SKILL_DIR/scripts/export.mjs import client.pdf --page 1 --out work   # PDF: --page N (default 1), --dpi 72|150|300
 ```
+
+A native PDF already holds its texts, fonts, sizes and positions: they are read, not guessed. **If the user gives both a PDF and an image of the same document, use the PDF.** At `--dpi 72`, 1 PDF point = 1 px. The report gives the total page count; import each page you need with `--page N`.
+
+PDF specifics: one `<text>` per line (columns stay apart), subset prefixes are dropped (`ABCDEF+Inter-SemiBold` → `Inter-SemiBold`) and fonts the skill does not embed are replaced by the closest one (listed in the report; ask the user for the font file if it matters). Kerning and letter-spacing are set to match the PDF widths. Flat fills and straight rules become editable shapes; gradients, patterns and unreadable text (no Unicode mapping) become images, never guessed text. A **scanned PDF** (only an image) gives only `client-original.png`: rebuild it with "Reproduce an existing image exactly" above. A password-protected PDF is refused: ask the user for an unprotected copy, never try to bypass the protection.
 
 This writes `work/client.svg` (convention SVG), `client-original.png`, `client-apercu.png` and `import-rapport.md`.
 
@@ -76,7 +91,7 @@ This writes `work/client.svg` (convention SVG), `client-original.png`, `client-a
 3. Export with the flags the user asked for, e.g. `node SKILL_DIR/scripts/export.mjs work/client.svg --psd --out out`.
 4. Compare the new preview with the original.
 
-Text and flat shapes come back editable. Photos, smart objects and layers with clipping become images. Layer effects and adjustment layers are not kept, and missing fonts are replaced by the closest embedded font: the report lists all of it.
+For a PSD: text and flat shapes come back editable. Photos, smart objects and layers with clipping become images. Layer effects and adjustment layers are not kept, and missing fonts are replaced by the closest embedded font: the report lists all of it.
 
 ## 5. What to tell the user
 

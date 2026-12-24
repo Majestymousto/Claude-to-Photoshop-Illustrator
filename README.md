@@ -27,6 +27,7 @@ Version 0.10.0 : le skill est utilisable. La version 1.0 sortira après la recet
 | 7 | Tests automatiques à chaque commit (structure, textes, fidélité, validateur, hors ligne, taille et temps, relecture psd-tools) + grille de recette manuelle | ✅ Terminée |
 | 8 | Dépôt public : licence MIT, composants tiers, README français et anglais, guide de contribution, code de conduite, sécurité, journal des versions, modèles d'issues, publication automatique du zip | ✅ Terminée |
 | 8 bis | **Polices fournies** : utiliser sa police de marque (.ttf/.otf) avec `--fonts` | ✅ Terminée |
+| 8 ter | **Fidélité et PDF** : crénage désactivable (`font-kerning`), méthode pour reproduire une image au pixel près, **import d'un PDF** (textes, polices et positions lus dans le fichier) | ✅ Terminée |
 | 9 | Recette manuelle complète (Photoshop, Illustrator, Inkscape, GIMP, 3 surfaces Claude) puis version 1.0 | ⏳ |
 
 ### Ce qui est déjà prouvé (phase 0)
@@ -92,6 +93,20 @@ node skill/design-to-psd/scripts/export.mjs import client.psd     # → client.s
 node skill/design-to-psd/scripts/export.mjs client-import/client.svg --psd   # → nouveau PSD + aperçu
 ```
 
+### Depuis un PDF
+
+Un PDF « natif » (exporté depuis Word, InDesign, Canva…) contient déjà ses textes, ses polices, ses tailles et ses positions : le skill les **lit** au lieu de les deviner sur une image. Si tu as le PDF et une image du même document, donne le PDF.
+
+```bash
+node skill/design-to-psd/scripts/export.mjs import client.pdf --page 1 --out travail   # --dpi 150 pour plus de pixels
+```
+
+- Une ligne de texte = un calque texte modifiable (les colonnes restent séparées), avec le bon crénage et le bon espacement.
+- Les aplats et les filets deviennent des formes modifiables, les images restent des images, les dégradés deviennent des images.
+- Une police que le skill n'a pas est remplacée par la plus proche, et le rapport le signale.
+- PDF scanné (une simple image) : seule l'image d'origine est produite, Claude recrée alors le design à la main.
+- PDF protégé par mot de passe : refusé avec un message clair.
+
 ## Comment ça marche
 
 Claude dessine le design en SVG en suivant une règle simple : chaque calque est un groupe `<g data-layer="Nom" data-type="…">`. Voir la convention complète : [skill/design-to-psd/reference/convention-svg.md](skill/design-to-psd/reference/convention-svg.md).
@@ -117,6 +132,7 @@ node src/cli.mjs mon-design.svg --psd           # PSD + aperçu + rapport
 node src/cli.mjs mon-design.svg --illustrator   # SVG Illustrator + script de calques + aperçu + rapport
 node src/cli.mjs mon-design.svg --all --scale 2 # tout, en double résolution
 node src/cli.mjs import fichier.psd             # sens inverse : PSD → SVG modifiable
+node src/cli.mjs import fichier.pdf --page 1    # sens inverse depuis un PDF
 node src/check.mjs examples/01-affiche-promo.svg # vérifie un design et affiche ses calques
 node src/check.mjs mon-design.svg --json        # l'arbre des calques en JSON
 ```

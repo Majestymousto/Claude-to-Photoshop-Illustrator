@@ -151,6 +151,7 @@ function textToSvg(t, fontsList, defaultFamily, note) {
     ...(anchor !== 'start' ? [`text-anchor="${anchor}"`] : []),
     `fill="${fill}"`,
     ...(style.tracking ? [`letter-spacing="${round((style.tracking / 1000) * size, 2)}"`] : []),
+    ...(style.autoKerning === false ? ['style="font-kerning:none"'] : []),
     ...(t.orientation === 'vertical' ? [] : []),
   ];
   if (t.orientation === 'vertical') note('VERTICAL_TEXT');

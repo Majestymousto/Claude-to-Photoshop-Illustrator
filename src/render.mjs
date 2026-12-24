@@ -42,10 +42,28 @@ export function unpremultiply(px) {
   return px;
 }
 
+/**
+ * resvg reads font-kerning only from style="…", not from the font-kerning="…" attribute.
+ * Move the attribute into the style so the preview and the PSD agree.
+ */
+export function kerningAttrToStyle(svgText) {
+  if (!/font-kerning\s*=/.test(svgText)) return svgText;
+  return svgText.replace(/<([A-Za-z][\w:.-]*)(\s[^<>]*?)?(\/?)>/g, (tagText, name, attrs = '', selfClose) => {
+    const m = /\sfont-kerning\s*=\s*(["'])([^"']*)\1/.exec(attrs);
+    if (!m) return tagText;
+    let rest = attrs.replace(m[0], '');
+    const st = /\sstyle\s*=\s*(["'])([^"']*)\1/.exec(rest);
+    if (st && /font-kerning\s*:/.test(st[2])) return `<${name}${rest}${selfClose}>`; // style wins
+    const decl = `font-kerning:${m[2].trim()}`;
+    rest = st ? rest.replace(st[0], ` style=${st[1]}${st[2].replace(/;?\s*$/, ';')}${decl}${st[1]}`) : `${rest} style="${decl}"`;
+    return `<${name}${rest}${selfClose}>`;
+  });
+}
+
 /** Renders SVG text. Returns { width, height, pixels (straight RGBA), png? }. */
 export function renderSvgText(svgText, scale = 1, { png = false } = {}) {
   if (!ready) throw new Error('initRenderer() was not called');
-  const r = new Resvg(svgText, resvgOptions(scale));
+  const r = new Resvg(kerningAttrToStyle(svgText), resvgOptions(scale));
   const img = r.render();
   const out = { width: img.width, height: img.height, pixels: unpremultiply(new Uint8Array(img.pixels)) };
   if (png) out.png = img.asPng();
