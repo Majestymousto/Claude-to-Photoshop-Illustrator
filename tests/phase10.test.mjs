@@ -153,3 +153,32 @@ test('P10 PDF protégé : message clair, rien de produit', () => {
   assert.match(r.stderr, /protégé par un mot de passe/);
   assert.ok(!existsSync(join(dir, 'protege.svg')));
 });
+
+test('P10 Inter 400, 500, 600, 700 : bon fichier dans l’aperçu, bon nom PostScript dans le PSD, conservés à l’import', () => {
+  const dir = tmp();
+  const W = [400, 500, 600, 700];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420">
+<g data-layer="Fond" data-type="background"><rect width="900" height="420" fill="#FFFFFF"/></g>
+${W.map((w, i) => `<g data-layer="Inter ${w}" data-type="text"><text x="10" y="${40 + i * 50}" font-family="Inter" font-weight="${w}" font-size="18.75" fill="#000">${REF}</text></g>
+<g data-layer="Inter ${w} sans crénage" data-type="text"><text x="450" y="${40 + i * 50}" font-family="Inter" font-weight="${w}" font-size="18.75" fill="#000" font-kerning="none">${REF}</text></g>`).join('\n')}
+</svg>`;
+  writeFileSync(join(dir, 'w.svg'), svg);
+  assert.equal(run(['check', join(dir, 'w.svg')]).status, 0);
+  const r = run([join(dir, 'w.svg'), '--psd', '--out', join(dir, 'o')]);
+  assert.equal(r.status, 0, r.stderr);
+  const psd = readPsdNoCanvas(readFileSync(join(dir, 'o', 'w.psd')));
+  const ps = Object.fromEntries(psd.children.filter((l) => l.text).map((l) => [l.name, [l.text.style.font.name, l.text.style.autoKerning]]));
+  const NAME = { 400: 'Inter-Regular', 500: 'Inter-Medium', 600: 'Inter-SemiBold', 700: 'Inter-Bold' };
+  for (const w of W) {
+    assert.deepEqual(ps[`Inter ${w}`], [NAME[w], true]);
+    assert.deepEqual(ps[`Inter ${w} sans crénage`], [NAME[w], false]);
+  }
+  // Preview: each weight is a different file (ink widths strictly increase with the weight).
+  const widths = W.map((w) => inkWidth(renderSvgText(one(`font-weight="${w}"`), 1)));
+  for (let i = 1; i < 4; i++) assert.ok(widths[i] > widths[i - 1], widths.join(' < '));
+  const i = run(['import', join(dir, 'o', 'w.psd'), '--out', join(dir, 'i')]);
+  assert.equal(i.status, 0);
+  const back = readFileSync(join(dir, 'i', 'w.svg'), 'utf8');
+  for (const w of [500, 600, 700]) assert.equal((back.match(new RegExp(`font-family="Inter"[^>]*font-weight="${w}"`, 'g')) || []).length, 2, `poids ${w}`);
+  assert.equal((back.match(/font-kerning:none/g) || []).length, 4);
+});

@@ -73,6 +73,26 @@
     },
     {
       "family": "Inter",
+      "weight": 500,
+      "style": "normal",
+      "postscript": "Inter-Medium",
+      "file": "Inter-Medium.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-inter.txt",
+      "download": "https://fonts.google.com/specimen/Inter"
+    },
+    {
+      "family": "Inter",
+      "weight": 600,
+      "style": "normal",
+      "postscript": "Inter-SemiBold",
+      "file": "Inter-SemiBold.ttf",
+      "category": "sans-serif",
+      "license": "licences/OFL-inter.txt",
+      "download": "https://fonts.google.com/specimen/Inter"
+    },
+    {
+      "family": "Inter",
       "weight": 700,
       "style": "normal",
       "postscript": "Inter-Bold",

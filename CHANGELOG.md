@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les v
 
 - **Import d'un PDF** : `import client.pdf --page N [--dpi 72|150|300]` produit un SVG conforme, l'image d'origine, un aperçu et un rapport. Les textes, polices, tailles, couleurs et positions sont lus dans le PDF (moteur PDFium en WebAssembly, intégré, hors ligne). Regroupement par ligne sans fusionner les colonnes, préfixes de sous-ensemble retirés, crénage et espacement ajustés sur les largeurs du PDF, aplats et filets en formes modifiables, rotation et CropBox respectées. PDF scanné, protégé ou sans Unicode : signalé clairement.
 - **`font-kerning`** (`auto`, `normal`, `none`) en attribut ou en style, sur un texte ou hérité d'un groupe : l'aperçu et le PSD (`autoKerning`) concordent, et l'import d'un PSD le conserve.
+- **Inter Medium (500) et Inter SemiBold (600)** embarquées (Inter 4.001, même taille optique 14 que Regular et Bold) : un texte en 500 ou 600 n'est plus trop fin ou trop gras. 25 fichiers de police.
 - SKILL.md : méthode « reproduire une image existante » (mesurer, choisir police/graisse/taille, crénage avant letter-spacing, superposer).
 
 ## [0.10.0] — 2026-12-18

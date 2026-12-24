@@ -17,7 +17,7 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" vi
 <g data-layer="Slogan" data-type="text"><text x="300" y="170" text-anchor="middle" font-family="Marque Test" font-weight="700" font-size="60" fill="#F0B429">Ma marque</text></g>
 </svg>`;
 
-test('P9 lecture d’une police : les 23 polices embarquées sont reconnues exactement', () => {
+test('P9 lecture d’une police : les 25 polices embarquées sont reconnues exactement', () => {
   const meta = JSON.parse(readFileSync(join(FONTS_DIR, 'fonts.json'), 'utf8')).fonts;
   for (const f of meta) {
     const i = readFontInfo(new Uint8Array(readFileSync(join(FONTS_DIR, f.file))));

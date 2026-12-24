@@ -4,7 +4,7 @@ Only these families can be used in `font-family`. Write the family name exactly 
 
 | Family | Style | Weights | Good for | PostScript names |
 |---|---|---|---|---|
-| Inter | sans-serif | 700, 400 | body text, UI, small sizes | `Inter-Bold`, `Inter-Regular` |
+| Inter | sans-serif | 700, 600, 500, 400 | body text, UI, small sizes | `Inter-Bold`, `Inter-SemiBold`, `Inter-Medium`, `Inter-Regular` |
 | Lato | sans-serif | 700, 400 | body text, menus, long text | `Lato-Bold`, `Lato-Regular` |
 | Montserrat | sans-serif | 700, 800, 400 | titles and body, modern, very legible | `Montserrat-Bold`, `Montserrat-ExtraBold`, `Montserrat-Regular` |
 | Poppins | sans-serif | 700, 400, 600 | friendly titles, social media | `Poppins-Bold`, `Poppins-Regular`, `Poppins-SemiBold` |
