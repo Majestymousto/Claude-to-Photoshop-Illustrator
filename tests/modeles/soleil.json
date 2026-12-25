@@ -1,0 +1,5 @@
+{ "nom": "Boulangerie Soleil", "logo": "logo.png",
+  "couleurs": { "principale": "#FFD23F", "secondaire": "#EE4266", "texte": "#2B2B2B", "fond": "#FFF6D5" },
+  "polices": { "titre": "Playfair Display", "texte": "Lato" },
+  "telephone": "+227 96 12 34 56", "adresse": "Avenue de la Mairie, Niamey",
+  "reseaux": { "instagram": "@boulangerie.soleil" } }

@@ -1,0 +1,5 @@
+{ "nom": "Nuit Studio",
+  "couleurs": { "principale": "#0D0D12", "secondaire": "#00E5A0", "texte": "#F5F5F5", "fond": "#1B1B24" },
+  "polices": { "titre": "Bebas Neue", "texte": "Inter" },
+  "telephone": "+227 80 00 11 22", "email": "hello@nuit.studio",
+  "reseaux": { "instagram": "@nuit.studio" } }

@@ -17,6 +17,7 @@ import { initPdfium, importPdf, PdfImportError } from './import-pdf.mjs';
 import { buildImportReport, noteMessage } from './import-report.mjs';
 import { formatCheck } from './check-format.mjs';
 import { sceneToJSON } from './parse.mjs';
+import { TEMPLATE_COMMANDS, runTemplateCommand } from './cli-templates.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const first = (list) => list.find((p) => p && existsSync(p));
@@ -39,7 +40,7 @@ const FONT_PROBLEMS = {
 };
 
 /** Embedded fonts + fonts the user provided with --fonts. Problems become warnings. */
-function fontSet(assets, opts, withBuffers = true) {
+export function fontSet(assets, opts, withBuffers = true) {
   const fonts = loadFonts(assets.fonts, { withBuffers });
   const missing = opts.fonts.filter((p) => !existsSync(p));
   const { added, problems } = addUserFonts(fonts, opts.fonts.filter((p) => existsSync(p)));
@@ -204,9 +205,12 @@ const USAGE = `Utilisation : node export.mjs design.svg [--psd] [--illustrator] 
   sans les deux : seulement l'aperçu PNG et le rapport (vérification rapide)
 Vérifier un design : node export.mjs check design.svg [--json]
 Sens inverse : node export.mjs import fichier.psd|fichier.pdf [--page N] [--dpi 72] [--out dossier] [--lang fr|en]
-  → un SVG à modifier, l'image d'origine, un aperçu et un rapport`;
+  → un SVG à modifier, l'image d'origine, un aperçu et un rapport
+Modèles : node export.mjs modeles | champs <modèle> | remplir <modèle> --donnees valeurs.json [--client nom] [--psd --pdf…]
+  enregistrer-modele design.svg --nom "Mon modèle" | clients | enregistrer-client fiche.json   (+ --dossier ~/design-to-psd)`;
 
 export async function main(argv) {
+  if (TEMPLATE_COMMANDS[argv[0]]) return runTemplateCommand(argv[0], argv.slice(1));
   const importMode = argv[0] === 'import';
   const checkMode = argv[0] === 'check';
   if (importMode || checkMode) argv = argv.slice(1);

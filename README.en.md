@@ -43,6 +43,10 @@ Only what you ask for:
 - `name-illustrator.svg` + `calques-illustrator.jsx` (when you mention Illustrator): editable text, groups turned into layers by the script
 - always: `name-apercu.png` (preview) and `rapport.md` (what is editable, what is an image and why, fonts to install)
 
+## Templates and client sheets
+
+5 ready-to-fill templates: **promo** (square post), **menu** (A4), **event** (poster), **business card** (85 × 55 mm) and **story**. Give the texts and the photo: a slightly long text is shrunk, a text that is too long is reported (never cut), the photo is cropped without distortion. If required information is missing, Claude asks one single question, and never invents a price, a phone number or a date. A **client sheet** (name, logo, colours, fonts, phone, address, social accounts) applies to any template, with a legibility check of the text on the client's colours. You can save your own designs as templates. Personal templates and sheets live in your own folder (`~/design-to-psd` by default), not in the skill. Details: [reference/modeles.md](skill/design-to-psd/reference/modeles.md).
+
 ## Your brand, your fonts
 
 Give Claude your brand guidelines, colours and inspirations. If your brand uses a font that is not among the 14 embedded ones, **attach its `.ttf` or `.otf` file**: the PSD uses your brand font (text stays editable), and the report reminds you to install the same file on the computer that opens the PSD (`--fonts file-or-folder`).

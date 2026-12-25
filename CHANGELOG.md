@@ -2,6 +2,17 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les versions suivent [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.13.0] — 2026-12-25
+
+### Ajouté
+
+- **Modèles à remplir** : 5 modèles fournis (promo, menu A4, événement, carte de visite 85 × 55 mm, story), avec des champs `data-champ` (obligatoire, longueur conseillée, exemple, largeur, lignes, genre). Commandes `modeles`, `champs`, `remplir` (puis les options d'export habituelles), `enregistrer-modele`.
+- **Texte trop long** : réduction progressive jusqu'à une limite, avec retour à la ligne, puis avertissement « TEXTE TROP LONG » ; un texte n'est jamais coupé.
+- **Photos** recadrées sans déformation (cadrage centre, haut, bas, gauche, droite), fichier d'origine conservé ; photo trop petite signalée.
+- **Fiches clients** : nom, logo, couleurs, polices (embarquées ou fournies), téléphone, adresse, réseaux ; applicables à tous les modèles, avec vérification et correction de la lisibilité du texte sur son fond. Commandes `clients` et `enregistrer-client`.
+- **Dossier personnel** (`--dossier`, par défaut `~/design-to-psd`) pour les modèles et fiches, refusé s'il est dans le dossier du skill.
+- **Informations manquantes** : une seule question qui regroupe tout (code de sortie 3), rien n'est inventé (prix, numéros, dates…).
+
 ## [0.12.1] — 2026-12-25
 
 ### Corrigé

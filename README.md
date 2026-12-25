@@ -12,7 +12,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 
 ## État du projet
 
-Version 0.10.0 : le skill est utilisable. La version 1.0 sortira après la recette manuelle complète.
+Version 0.13.0 : le skill est utilisable. La version 1.0 sortira après la recette manuelle complète.
 
 | Phase | Contenu | État |
 |---|---|---|
@@ -29,6 +29,7 @@ Version 0.10.0 : le skill est utilisable. La version 1.0 sortira après la recet
 | 8 bis | **Polices fournies** : utiliser sa police de marque (.ttf/.otf) avec `--fonts` | ✅ Terminée |
 | 8 quater | **Export PDF** (`--pdf`) : vrai texte sélectionnable, polices intégrées, vectoriel, taille réelle, fond perdu, lettres en tracés | ✅ Terminée |
 | 8 ter | **Fidélité et PDF** : crénage désactivable (`font-kerning`), méthode pour reproduire une image au pixel près, **import d'un PDF** (textes, polices et positions lus dans le fichier) | ✅ Terminée |
+| 8 quinquies | **Modèles et fiches clients** : 5 modèles à remplir, texte trop long réduit puis signalé, photo recadrée sans déformation, fiches clients avec contrôle de lisibilité, modèles perso | ✅ Terminée |
 | 9 | Recette manuelle complète (Photoshop, Illustrator, Inkscape, GIMP, 3 surfaces Claude) puis version 1.0 | ⏳ |
 
 ### Ce qui est déjà prouvé (phase 0)
@@ -71,6 +72,20 @@ Donne à Claude ta charte, tes couleurs et tes inspirations : il les respecte. S
 ```bash
 node skill/design-to-psd/scripts/export.mjs design.svg --psd --fonts mes-polices/
 ```
+
+## Modèles à remplir et fiches clients
+
+5 modèles prêts à remplir : **promo** (post carré), **menu** (A4), **événement** (affiche), **carte de visite** (85 × 55 mm) et **story**. Tu donnes les textes et la photo, le skill les place : un texte un peu long est réduit, un texte trop long est signalé (jamais coupé), la photo est recadrée sans être déformée. S'il manque une information obligatoire, Claude te pose une seule question, et il n'invente jamais un prix, un numéro ou une date.
+
+Une **fiche client** (nom, logo, couleurs, polices, téléphone, adresse, réseaux) s'applique à n'importe quel modèle, et le skill vérifie que le texte reste lisible sur les couleurs du client. Tu peux aussi enregistrer un de tes designs comme modèle. Modèles perso et fiches vont dans ton dossier à toi (`~/design-to-psd` par défaut), pas dans le skill : une mise à jour ne les efface pas.
+
+```bash
+node skill/design-to-psd/scripts/export.mjs modeles
+node skill/design-to-psd/scripts/export.mjs remplir promo --donnees valeurs.json --client "Boulangerie Soleil"   # aperçu d'abord
+node skill/design-to-psd/scripts/export.mjs remplir promo --donnees valeurs.json --client "Boulangerie Soleil" --psd --pdf
+```
+
+Détails : [reference/modeles.md](skill/design-to-psd/reference/modeles.md).
 
 ## Ce que le skill livre
 
@@ -167,7 +182,7 @@ Le validateur explique chaque erreur en clair (français ou anglais, option `--l
 ### Organisation
 
 ```
-skill/design-to-psd/   le skill tel qu'il s'installe (SKILL.md, références, script autonome, polices, exemples)
+skill/design-to-psd/   le skill tel qu'il s'installe (SKILL.md, références, script autonome, polices, exemples, modèles)
 .claude-plugin/        catalogue pour l'installation dans Claude Code
 src/                   code source (lecture, validation, rendu, PSD, Illustrator, import, commande)
 scripts/               fabrication du script autonome et des exemples
