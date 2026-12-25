@@ -1,12 +1,12 @@
 {
   "name": "design-to-psd",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "description": "Export de designs en PSD à calques et en SVG Illustrator, et retouche de PSD existants. Skill communautaire, non officiel.",
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "test": "node --test tests/phase1.test.mjs tests/phase2.test.mjs tests/phase3.test.mjs tests/phase4.test.mjs tests/phase5.test.mjs tests/phase5bis.test.mjs tests/phase6.test.mjs tests/phase7.test.mjs tests/phase9.test.mjs tests/phase10.test.mjs tests/phase11.test.mjs tests/phase12.test.mjs tests/phase13.test.mjs",
+    "test": "node --test tests/phase1.test.mjs tests/phase2.test.mjs tests/phase3.test.mjs tests/phase4.test.mjs tests/phase5.test.mjs tests/phase5bis.test.mjs tests/phase6.test.mjs tests/phase7.test.mjs tests/phase9.test.mjs tests/phase10.test.mjs tests/phase11.test.mjs tests/phase12.test.mjs tests/phase13.test.mjs tests/phase14.test.mjs",
     "check": "node src/check.mjs",
     "spike:rendu": "node spikes/rendu-calque.mjs",
     "spike:texte": "node spikes/psd-texte.mjs",

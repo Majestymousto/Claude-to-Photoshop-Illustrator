@@ -12,7 +12,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 
 ## État du projet
 
-Version 0.13.0 : le skill est utilisable. La version 1.0 sortira après la recette manuelle complète.
+Version 0.14.0 : le skill est utilisable. La version 1.0 sortira après la recette manuelle complète.
 
 | Phase | Contenu | État |
 |---|---|---|
@@ -30,6 +30,7 @@ Version 0.13.0 : le skill est utilisable. La version 1.0 sortira après la recet
 | 8 quater | **Export PDF** (`--pdf`) : vrai texte sélectionnable, polices intégrées, vectoriel, taille réelle, fond perdu, lettres en tracés | ✅ Terminée |
 | 8 ter | **Fidélité et PDF** : crénage désactivable (`font-kerning`), méthode pour reproduire une image au pixel près, **import d'un PDF** (textes, polices et positions lus dans le fichier) | ✅ Terminée |
 | 8 quinquies | **Modèles et fiches clients** : 5 modèles à remplir, texte trop long réduit puis signalé, photo recadrée sans déformation, fiches clients avec contrôle de lisibilité, modèles perso | ✅ Terminée |
+| 8 sexies | **Ton style** : profil de style appris de tes designs et inspirations + tes consignes ; mises à jour automatiques sur claude.ai par la marketplace GitHub | ✅ Terminée |
 | 9 | Recette manuelle complète (Photoshop, Illustrator, Inkscape, GIMP, 3 surfaces Claude) puis version 1.0 | ⏳ |
 
 ### Ce qui est déjà prouvé (phase 0)
@@ -57,7 +58,9 @@ npx skills add Majestymousto/skill-claude-psd
 
 **À la main** : copie le dossier `skill/design-to-psd` dans `~/.claude/skills/` (ou `.claude/skills/` dans ton projet).
 
-**claude.ai** : télécharge `design-to-psd.zip` dans la page [Releases](https://github.com/Majestymousto/skill-claude-psd/releases) (ou compresse toi-même le dossier `skill/design-to-psd`), puis Personnaliser > Skills > ajouter, et active-le.
+**claude.ai, avec mises à jour automatiques (recommandé)** : Personnaliser > Plugins > Ajouter > Ajouter une marketplace, tape `Majestymousto/skill-claude-psd`, ajoute le plugin **design-to-psd**, puis active **Synchroniser automatiquement** sur la marketplace. Chaque nouvelle version arrive toute seule (bouton **Vérifier les mises à jour** pour forcer). Claude Code récupère aussi les plugins de ton compte claude.ai.
+
+**claude.ai, à la main** : télécharge `design-to-psd.zip` dans la page [Releases](https://github.com/Majestymousto/skill-claude-psd/releases), puis Personnaliser > Skills > ajouter. Il faudra refaire cette étape à chaque version.
 
 Ensuite, demande simplement à Claude : « Fais-moi une affiche pour ma boutique, en PSD » ou « Modifie le prix dans ce PSD ».
 
@@ -86,6 +89,17 @@ node skill/design-to-psd/scripts/export.mjs remplir promo --donnees valeurs.json
 ```
 
 Détails : [reference/modeles.md](skill/design-to-psd/reference/modeles.md).
+
+## Ton style
+
+Donne à Claude tes anciens designs ou ceux qui t'inspirent (SVG, PSD, PDF, PNG, JPG) et tes consignes : il en fait un **profil de style** (polices, graisses, majuscules, proportions titre/texte, couleurs, alignement, marges, coins, ombres) et s'en sert pour tes prochains designs et modèles. Tes consignes passent toujours en premier.
+
+```bash
+node skill/design-to-psd/scripts/export.mjs analyser-style ancien1.psd ancien2.pdf inspiration.jpg --nom "Mon style" --note "Titres toujours en gras"
+node skill/design-to-psd/scripts/export.mjs remplir promo --donnees valeurs.json --style "Mon style"
+```
+
+Détails : [reference/style.md](skill/design-to-psd/reference/style.md).
 
 ## Ce que le skill livre
 

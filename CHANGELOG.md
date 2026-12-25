@@ -2,6 +2,14 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les versions suivent [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.14.0] — 2026-12-25
+
+### Ajouté
+
+- **Profil de style** : `analyser-style` lit tes designs (SVG, PSD, PDF) et tes inspirations (PNG, JPG : couleurs) et en tire tes habitudes : polices par rôle, graisses, majuscules, rapport titre/texte, couleurs par rôle, fonds clairs ou sombres, alignement, marges, coins, ombres et dégradés. Tes consignes (`--note`) passent toujours en premier. Plusieurs styles possibles, enrichis au fil du temps (`--ajouter`). Commandes `styles` et `style`.
+- `remplir … --style` : un modèle prend les couleurs et polices du style (une fiche client passe avant).
+- Mise à jour automatique sur claude.ai : installation par la marketplace GitHub du dépôt, avec synchronisation automatique (README).
+
 ## [0.13.0] — 2026-12-25
 
 ### Ajouté

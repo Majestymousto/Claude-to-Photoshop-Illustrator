@@ -1,6 +1,6 @@
 ---
 name: design-to-psd
-description: Turns a design (poster, social post, story, thumbnail, banner, flyer, menu, invitation, business card, logo, book cover) into a layered Photoshop PSD with editable text and shapes, an Illustrator-ready SVG with named layers, and/or a print-ready PDF with selectable text and embedded fonts. Also opens an existing PSD or PDF so it can be edited and exported again, and fills ready-made or saved templates (promo, menu, event, business card, story) with client sheets (logo, colours, fonts, contacts). Use when the user asks for a PSD, a Photoshop or Photopea file, an Illustrator/AI/vector file with layers, a PDF of a design (print, bleed, outlined text), "editable layers", a design from a template or for a client, or wants to modify or recreate a PSD or PDF they provide. Do not use for a plain image request (PNG/JPG only) with no editable file. Community project, not affiliated with Anthropic or Adobe.
+description: Turns a design (poster, social post, story, thumbnail, banner, flyer, menu, invitation, business card, logo, book cover) into a layered Photoshop PSD with editable text and shapes, an Illustrator-ready SVG with named layers, and/or a print-ready PDF with selectable text and embedded fonts. Also opens an existing PSD or PDF so it can be edited and exported again, and fills ready-made or saved templates (promo, menu, event, business card, story) with client sheets (logo, colours, fonts, contacts), and learns the user's style from their own or favourite designs. Use when the user asks for a PSD, a Photoshop or Photopea file, an Illustrator/AI/vector file with layers, a PDF of a design (print, bleed, outlined text), "editable layers", a design from a template, for a client or in their own style, or wants to modify or recreate a PSD or PDF they provide. Do not use for a plain image request (PNG/JPG only) with no editable file. Community project, not affiliated with Anthropic or Adobe.
 ---
 
 # design-to-psd
@@ -117,7 +117,20 @@ node SKILL_DIR/scripts/export.mjs remplir promo --donnees valeurs.json [--client
 
 Client sheets (`fiche.json`: nom, logo, couleurs principale/secondaire/texte/fond, polices titre/texte, telephone, adresse, email, site, reseaux) apply to any template with `--client`. Unreadable text on the client's colours is fixed automatically and reported. Save a sheet with `enregistrer-client fiche.json`, a design with `enregistrer-modele design.svg --nom "…"`. They go to the user's own folder (`--dossier`, default `~/design-to-psd`), never inside the skill folder, so updates do not erase them. Ask the user where they want that folder the first time; on claude.ai, give them the saved files to keep.
 
-## 6. What to tell the user
+## 6. Learn and follow the user's style
+
+When the user gives designs they made or like ("voilà mes anciens designs", "inspire-toi de ça", "garde mon style"), build a style profile, then use it for their next designs. Full reference: `reference/style.md`.
+
+```bash
+node SKILL_DIR/scripts/export.mjs analyser-style ancien1.psd ancien2.pdf inspiration.jpg --nom "Mon style" --note "Titres toujours en gras"
+node SKILL_DIR/scripts/export.mjs style "Mon style"     # read it before drawing
+```
+
+- Turn every preference the user states ("plus de gras", "toujours du jaune", "beaucoup d'espace") into a `--note`: rules always win over what was measured. Look at pictures yourself and add what you see as notes; only their colours are read automatically.
+- Before a new design, if the user has a style (`styles` lists them), read it and follow it: rules first, then fonts, weights, capitals, size ratio, colours by role, alignment, margins. The current request wins where it differs.
+- Templates: `remplir <modèle> … --style "Mon style"` (a client sheet with `--client` wins over the style).
+
+## 7. What to tell the user
 
 Answer in the user's language. Give the files, then in a few lines:
 

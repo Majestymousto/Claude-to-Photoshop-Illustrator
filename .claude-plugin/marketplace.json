@@ -1,18 +1,32 @@
 {
   "$schema": "https://www.schemastore.org/claude-code-marketplace.json",
   "name": "design-to-psd",
-  "description": "Projet communautaire (non officiel) : export de designs en PSD à calques et en SVG pour Illustrator, et retouche de PSD existants.",
-  "owner": { "name": "Majestymousto", "url": "https://github.com/Majestymousto" },
+  "description": "Projet communautaire (non officiel) : designs en PSD à calques, SVG Illustrator et PDF, retouche de PSD et PDF, modèles, fiches clients et style personnel.",
+  "owner": {
+    "name": "Majestymousto",
+    "url": "https://github.com/Majestymousto"
+  },
   "plugins": [
     {
       "name": "design-to-psd",
       "source": "./skill/design-to-psd",
-      "description": "Transforme un design en PSD à calques (texte et formes modifiables) et/ou en SVG Illustrator, et retravaille un PSD existant. Hors ligne, sans installation.",
+      "description": "Transforme un design en PSD à calques, en SVG Illustrator et en PDF fidèle, retravaille un PSD ou un PDF existant, remplit des modèles avec des fiches clients et apprend ton style. Hors ligne, sans installation. Projet communautaire, non officiel.",
       "license": "MIT",
-      "author": { "name": "Majestymousto" },
+      "author": {
+        "name": "Majestymousto"
+      },
       "homepage": "https://github.com/Majestymousto/skill-claude-psd",
       "repository": "https://github.com/Majestymousto/skill-claude-psd",
-      "keywords": ["psd", "photoshop", "illustrator", "svg", "design", "calques"],
+      "keywords": [
+        "psd",
+        "photoshop",
+        "illustrator",
+        "pdf",
+        "svg",
+        "design",
+        "calques",
+        "modeles"
+      ],
       "category": "design"
     }
   ]

@@ -207,7 +207,9 @@ Vérifier un design : node export.mjs check design.svg [--json]
 Sens inverse : node export.mjs import fichier.psd|fichier.pdf [--page N] [--dpi 72] [--out dossier] [--lang fr|en]
   → un SVG à modifier, l'image d'origine, un aperçu et un rapport
 Modèles : node export.mjs modeles | champs <modèle> | remplir <modèle> --donnees valeurs.json [--client nom] [--psd --pdf…]
-  enregistrer-modele design.svg --nom "Mon modèle" | clients | enregistrer-client fiche.json   (+ --dossier ~/design-to-psd)`;
+  enregistrer-modele design.svg --nom "Mon modèle" | clients | enregistrer-client fiche.json   (+ --dossier ~/design-to-psd)
+Style : node export.mjs analyser-style a.svg b.psd c.pdf d.jpg --nom "Mon style" [--note "…"] [--ajouter] | styles | style "Mon style"
+  puis remplir <modèle> … --style "Mon style"`;
 
 export async function main(argv) {
   if (TEMPLATE_COMMANDS[argv[0]]) return runTemplateCommand(argv[0], argv.slice(1));

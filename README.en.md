@@ -31,7 +31,9 @@ npx skills add Majestymousto/skill-claude-psd
 
 **By hand**: copy `skill/design-to-psd` into `~/.claude/skills/` (or `.claude/skills/` in your project).
 
-**claude.ai**: download `design-to-psd.zip` from [Releases](https://github.com/Majestymousto/skill-claude-psd/releases) (or zip `skill/design-to-psd` yourself), then Customize > Skills > add, and turn it on.
+**claude.ai, with automatic updates (recommended)**: Customize > Plugins > Add > Add marketplace, type `Majestymousto/skill-claude-psd`, add the **design-to-psd** plugin, then turn on **Sync automatically** for the marketplace. New versions arrive by themselves (**Check for updates** forces it). Claude Code also gets the plugins of your claude.ai account.
+
+**claude.ai, by hand**: download `design-to-psd.zip` from [Releases](https://github.com/Majestymousto/skill-claude-psd/releases), then Customize > Skills > add. You will have to repeat this for every version.
 
 Then just ask: "Make a poster for my shop, as a PSD" or "Change the price in this PSD".
 
@@ -46,6 +48,10 @@ Only what you ask for:
 ## Templates and client sheets
 
 5 ready-to-fill templates: **promo** (square post), **menu** (A4), **event** (poster), **business card** (85 × 55 mm) and **story**. Give the texts and the photo: a slightly long text is shrunk, a text that is too long is reported (never cut), the photo is cropped without distortion. If required information is missing, Claude asks one single question, and never invents a price, a phone number or a date. A **client sheet** (name, logo, colours, fonts, phone, address, social accounts) applies to any template, with a legibility check of the text on the client's colours. You can save your own designs as templates. Personal templates and sheets live in your own folder (`~/design-to-psd` by default), not in the skill. Details: [reference/modeles.md](skill/design-to-psd/reference/modeles.md).
+
+## Your style
+
+Give Claude designs you made or like (SVG, PSD, PDF, PNG, JPG) and your rules: it builds a **style profile** (fonts, weights, capitals, title/body ratio, colours, alignment, margins, corners, shadows) and uses it for your next designs and templates. Your rules always come first. Details: [reference/style.md](skill/design-to-psd/reference/style.md).
 
 ## Your brand, your fonts
 

@@ -4,6 +4,9 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, appendFileSync } from 'node:fs';
 import { join, dirname, basename, extname, resolve } from 'node:path';
 import { locateAssets, fontSet, runExport, parseArgs } from './cli.mjs';
+import { importPsd } from './import-psd.mjs';
+import { initPdfium, importPdf } from './import-pdf.mjs';
+import { analyzeDesign, analyzePicture, summarize, saveStyle, loadStyle, listStyles, styleAsSheet, styleMarkdown } from './style.mjs';
 import { initRenderer, renderSvgText } from './render.mjs';
 import { validateSvg } from './validate.mjs';
 import { parseXml, parsePx } from './svg-utils.mjs';
@@ -19,15 +22,24 @@ export const TEMPLATE_COMMANDS = {
   'enregistrer-modele': 'saveTemplate', 'save-template': 'saveTemplate',
   clients: 'clients',
   'enregistrer-client': 'saveClient', 'save-client': 'saveClient',
+  'analyser-style': 'analyzeStyle', 'analyze-style': 'analyzeStyle',
+  styles: 'styles', style: 'showStyle',
 };
+
+const VALUE_OPTS = new Set(['--out', '--name', '--lang', '--fonts', '--font', '--scale', '--dpi', '--page', '--bleed']);
 
 /** Takes the template options out of argv; the rest goes to the normal option parser. */
 function splitArgs(argv) {
-  const x = { data: null, client: null, dossier: null, replace: false, noFix: false };
+  const x = { data: null, client: null, dossier: null, replace: false, noFix: false, style: null, notes: [], add: false, files: [] };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--donnees' || a === '--data') x.data = argv[++i];
+    else if (a === '--style') x.style = argv[++i];
+    else if (a === '--note') x.notes.push(argv[++i]);
+    else if (a === '--ajouter' || a === '--add') x.add = true;
+    else if (!a.startsWith('-')) { x.files.push(a); if (x.files.length === 1) rest.push(a); }
+    else if (VALUE_OPTS.has(a)) { rest.push(a, argv[++i]); }
     else if (a === '--client') x.client = argv[++i];
     else if (a === '--dossier' || a === '--library') x.dossier = argv[++i];
     else if (a === '--nom') rest.push('--name', argv[++i]);
@@ -58,6 +70,13 @@ const T = {
     invalidTemplate: 'Le design ne respecte pas la convention, il ne peut pas devenir un modèle. À corriger :',
     noFields: 'Ce design n’a aucun calque texte ou image : rien à remplir.',
     reportTitle: '## Modèle', reportFrom: (t, c) => `Modèle « ${t} »${c ? `, fiche client « ${c} »` : ''}.`,
+    noStyle: (n) => `Style introuvable : ${n}. Liste des styles : node export.mjs styles`,
+    styleNeedsName: 'Donne un nom au style avec --nom "Mon style".',
+    styleNothing: 'Donne au moins un design (SVG, PSD, PDF, PNG ou JPG) ou une consigne avec --note "…".',
+    styleBadFile: (f) => `${f} : format non lu (SVG, PSD, PDF, PNG ou JPG)`,
+    styleScanned: (f) => `${f} : PDF scanné, seules ses couleurs sont lues`,
+    styleSaved: (f, n, d) => `Style enregistré : ${f} (${d} design(s), ${n} règle(s))`,
+    stylesTitle: 'Styles',
   },
   en: {
     libraryInSkill: (d) => `The folder ${d} is inside the skill folder: it would be erased by an update. Choose your own folder with --library (for example ~/design-to-psd).`,
@@ -78,6 +97,13 @@ const T = {
     invalidTemplate: 'The design does not follow the convention, it cannot become a template. Fix:',
     noFields: 'This design has no text or image layer: nothing to fill.',
     reportTitle: '## Template', reportFrom: (t, c) => `Template “${t}”${c ? `, client sheet “${c}”` : ''}.`,
+    noStyle: (n) => `Style not found: ${n}. List: node export.mjs styles`,
+    styleNeedsName: 'Give the style a name with --name "My style".',
+    styleNothing: 'Give at least one design (SVG, PSD, PDF, PNG or JPG) or a rule with --note "…".',
+    styleBadFile: (f) => `${f}: format not read (SVG, PSD, PDF, PNG or JPG)`,
+    styleScanned: (f) => `${f}: scanned PDF, only its colours are read`,
+    styleSaved: (f, n, d) => `Style saved: ${f} (${d} design(s), ${n} rule(s))`,
+    stylesTitle: 'Styles',
   },
 };
 
@@ -151,6 +177,69 @@ export async function runTemplateCommand(cmd, argv) {
     return 0;
   }
 
+  if (kind === 'styles') {
+    const list = listStyles(library);
+    if (o.json) { out({ library, styles: list }); return 0; }
+    out(`${t.stylesTitle} :`);
+    for (const st of list) out(`  ${st.id.padEnd(24)} ${st.nom}  (${st.designs} design(s), ${st.notes} règle(s))`);
+    if (!list.length) out(`  ${t.none}`);
+    out(t.library(library));
+    return 0;
+  }
+
+  if (kind === 'showStyle') {
+    const st = o.input && loadStyle(library, o.input);
+    if (!st) { console.error(t.noStyle(o.input || '')); return 2; }
+    out(o.json ? st : styleMarkdown(st, o.lang));
+    return 0;
+  }
+
+  if (kind === 'analyzeStyle') {
+    const name = o.name;
+    if (!name) { console.error(t.styleNeedsName); return 2; }
+    const prev = loadStyle(library, name);
+    if (!x.files.length && !x.notes.length) { console.error(t.styleNothing); return 2; }
+    const { fonts } = fontSet(assets, o);
+    await initRenderer(readFileSync(assets.wasm), fonts.buffers);
+    const render = (svg) => { const { root } = parseXml(svg); const W = parsePx(root?.getAttribute('width')) || 1000, H = parsePx(root?.getAttribute('height')) || 1000; return renderSvgText(svg, Math.min(1, 720 / Math.max(W, H))); };
+    const sources = [], problems = [];
+    for (const file of x.files) {
+      if (!existsSync(file)) { problems.push(t.noData(file)); continue; }
+      const ext = extname(file).toLowerCase();
+      const bytes = new Uint8Array(readFileSync(file));
+      let svg = null, kind2 = ext.slice(1);
+      try {
+        if (ext === '.svg') svg = Buffer.from(bytes).toString('utf8');
+        else if (ext === '.psd') svg = importPsd(bytes, { fontsList: fonts.list }).svg;
+        else if (ext === '.pdf') {
+          await initPdfium(readFileSync(assets.pdfium));
+          const r = importPdf(bytes, { fontsList: fonts.list, page: o.page, dpi: 72 });
+          if (r.scanned) { const p = analyzePicture(r.composite, { render, file }); if (p) { p.kind = 'pdf'; sources.push(p); } problems.push(t.styleScanned(file)); continue; }
+          svg = r.svg;
+        } else if (['.png', '.jpg', '.jpeg'].includes(ext)) {
+          const p = analyzePicture(bytes, { render, file });
+          if (p) sources.push(p); else problems.push(t.styleBadFile(file));
+          continue;
+        } else { problems.push(t.styleBadFile(file)); continue; }
+      } catch (e) { problems.push(`${file} : ${e.message}`); continue; }
+      const v = validateSvg(svg, { fonts: fonts.list, lang: o.lang });
+      if (!v.scene) { problems.push(t.styleBadFile(file)); continue; }
+      sources.push(analyzeDesign(svg, v.scene, { render, file, kind: kind2 }));
+    }
+    const keep = prev && (x.add || !x.files.length) ? prev.sources.filter((p) => !sources.some((n) => n.file === p.file)) : [];
+    const all = [...keep, ...sources];
+    const notes = [...new Set([...(prev?.notes || []), ...x.notes.map((n) => n.trim()).filter(Boolean)])];
+    if (!all.length && !notes.length) { for (const p of problems) console.error(`- ${p}`); console.error(t.styleNothing); return 1; }
+    const profile = { nom: prev?.nom || name, updated: new Date().toISOString().slice(0, 10), notes, sources: all, summary: summarize(all, fonts.list) };
+    const paths = saveStyle(library, profile, o.lang);
+    if (o.json) { out({ ok: true, file: paths.md, json: paths.json, problems, profile }); return 0; }
+    out(t.styleSaved(paths.md, notes.length, all.length));
+    for (const p of problems) out(`  ! ${p}`);
+    out('');
+    out(styleMarkdown(profile, o.lang));
+    return 0;
+  }
+
   if (kind === 'saveClient') {
     if (!o.input || !existsSync(o.input)) { console.error(t.noData(o.input || '')); return 2; }
     let r;
@@ -220,6 +309,12 @@ export async function runTemplateCommand(cmd, argv) {
     client = lc.client;
     o.fonts.push(...lc.fontFiles);
   }
+  if (x.style) {
+    const st = loadStyle(library, x.style);
+    if (!st) { console.error(t.noStyle(x.style)); return 2; }
+    const sheet = styleAsSheet(st);
+    client = client ? { ...client, couleurs: { ...sheet.couleurs, ...(client.couleurs || {}) }, polices: { ...sheet.polices, ...(client.polices || {}) } } : sheet;
+  }
   const { fonts, warnings: fontWarnings } = fontSet(assets, o);
   const filled = fillTemplate(svgText, { values, base, client, fonts: fonts.list, fontBuffers: fonts.buffers });
   if (!filled.ok) {
@@ -235,7 +330,7 @@ export async function runTemplateCommand(cmd, argv) {
   const leg = checkLegibility(filled.svg, { render: (s) => renderSvgText(s, k), client, fix: !x.noFix });
   const notes = [...filled.notes, ...leg.notes];
 
-  const name = o.name || (client ? `${tplName}-${slug(client.nom)}` : tplName);
+  const name = o.name || (client?.nom ? `${tplName}-${slug(client.nom)}` : tplName);
   const outDir = resolve(o.out || `${name}-export`);
   mkdirSync(outDir, { recursive: true });
   const svgFile = join(outDir, `${name}.svg`);
