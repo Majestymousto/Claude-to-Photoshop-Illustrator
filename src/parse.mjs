@@ -22,8 +22,11 @@ export function parseSvg(svgText) {
     height: parsePx(root.getAttribute('height')),
     viewBox: vb.length === 4 && vb.every(Number.isFinite) ? vb : null,
     mode: hasAnyLayer(root) ? 'convention' : 'fallback',
+    // data-dpi: real size of the design (2480 px at data-dpi="300" = 21 cm). Used by the PDF page size and the PSD resolution.
+    dpi: Number(root.getAttribute('data-dpi')) > 0 ? Number(root.getAttribute('data-dpi')) : null,
     layers: [],
   };
+  Object.defineProperty(scene, 'root', { value: root, enumerable: false });
   if (scene.mode === 'convention') {
     scene.layers = readLayers(root, []);
   }

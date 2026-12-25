@@ -27,6 +27,7 @@ Version 0.10.0 : le skill est utilisable. La version 1.0 sortira après la recet
 | 7 | Tests automatiques à chaque commit (structure, textes, fidélité, validateur, hors ligne, taille et temps, relecture psd-tools) + grille de recette manuelle | ✅ Terminée |
 | 8 | Dépôt public : licence MIT, composants tiers, README français et anglais, guide de contribution, code de conduite, sécurité, journal des versions, modèles d'issues, publication automatique du zip | ✅ Terminée |
 | 8 bis | **Polices fournies** : utiliser sa police de marque (.ttf/.otf) avec `--fonts` | ✅ Terminée |
+| 8 quater | **Export PDF** (`--pdf`) : vrai texte sélectionnable, polices intégrées, vectoriel, taille réelle, fond perdu, lettres en tracés | ✅ Terminée |
 | 8 ter | **Fidélité et PDF** : crénage désactivable (`font-kerning`), méthode pour reproduire une image au pixel près, **import d'un PDF** (textes, polices et positions lus dans le fichier) | ✅ Terminée |
 | 9 | Recette manuelle complète (Photoshop, Illustrator, Inkscape, GIMP, 3 surfaces Claude) puis version 1.0 | ⏳ |
 
@@ -92,6 +93,23 @@ Donne un PSD à Claude et demande une modification (« change le prix », « fai
 node skill/design-to-psd/scripts/export.mjs import client.psd     # → client.svg à modifier + image d'origine + rapport
 node skill/design-to-psd/scripts/export.mjs client-import/client.svg --psd   # → nouveau PSD + aperçu
 ```
+
+## Export PDF (pour imprimer ou partager)
+
+```bash
+node skill/design-to-psd/scripts/export.mjs design.svg --pdf --out sortie              # PDF fidèle
+node skill/design-to-psd/scripts/export.mjs design.svg --pdf --bleed 3mm --out sortie  # avec fond perdu pour l'imprimeur
+node skill/design-to-psd/scripts/export.mjs design.svg --pdf-outlines --out sortie     # lettres en tracés
+```
+
+- **Vrai texte sélectionnable**, avec les polices intégrées au fichier (seulement les lettres utilisées) : rien à installer, pas de Helvetica de remplacement.
+- Formes, dégradés et découpes en **vectoriel** ; ombres et flous en image à 300 dpi.
+- Images à leur résolution d'origine, transparence conservée.
+- **Taille réelle** grâce à `data-dpi="300"` sur le `<svg>` (2480 px = 21 cm). `--scale` n'agrandit jamais la page.
+- Couleurs en RVB (certains imprimeurs demandent du CMJN : le rapport le rappelle).
+- `--all` fabrique PSD + Illustrator + PDF.
+
+Pourquoi pas Photopea ? Son export PDF remplace les polices par Helvetica ou transforme le texte en dessins. Si tu dois quand même passer par lui : coche « vectorize text », décoche « rasterize all » et mets la marge à 0.
 
 ### Depuis un PDF
 

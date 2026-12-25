@@ -1,6 +1,6 @@
 ---
 name: design-to-psd
-description: Turns a design (poster, social post, story, thumbnail, banner, flyer, menu, invitation, business card, logo, book cover) into a layered Photoshop PSD with editable text and shapes, and/or an Illustrator-ready SVG with named layers. Also opens an existing PSD or PDF so it can be edited and exported again (a native PDF gives its real texts, fonts and positions). Use when the user asks for a PSD, a Photoshop or Photopea file, an Illustrator/AI/vector file with layers, "editable layers", or wants to modify or recreate a PSD or PDF they provide. Do not use for a plain image request (PNG/JPG only) with no editable file. Community project, not affiliated with Anthropic or Adobe.
+description: Turns a design (poster, social post, story, thumbnail, banner, flyer, menu, invitation, business card, logo, book cover) into a layered Photoshop PSD with editable text and shapes, and/or an Illustrator-ready SVG with named layers, and/or a print-ready PDF with selectable text and embedded fonts. Also opens an existing PSD or PDF so it can be edited and exported again (a native PDF gives its real texts, fonts and positions). Use when the user asks for a PSD, a Photoshop or Photopea file, an Illustrator/AI/vector file with layers, a PDF of a design (print, bleed, outlined text), "editable layers", or wants to modify or recreate a PSD or PDF they provide. Do not use for a plain image request (PNG/JPG only) with no editable file. Community project, not affiliated with Anthropic or Adobe.
 ---
 
 # design-to-psd
@@ -15,12 +15,17 @@ Scripts live next to this file. `SKILL_DIR` below means this skill's folder.
 |---|---|
 | Photoshop, PSD, Photopea, "calques modifiables" | `--psd` |
 | Illustrator, AI, vector, Inkscape | `--illustrator` |
-| both, or "all formats" | `--all` |
+| PDF, print, "pour l'imprimeur", a file to share or email | `--pdf` |
+| the printer wants outlined text ("textes vectorisés", "en tracés") | `--pdf-outlines` |
+| bleed for a print shop ("fond perdu", "bleed") | add `--bleed 3mm` |
+| several of them, or "all formats" | combine flags; `--all` = PSD + Illustrator + PDF |
 | only to see the design | none (preview + report only) |
 
 Never produce a format nobody asked for. A preview PNG and `rapport.md` are always written.
 
-Sizes: `--scale 2` (or 3) for high resolution, `--dpi 300` for print (business card, flyer, A4).
+Sizes: `--scale 2` (or 3) for high resolution, `--dpi 300` for print (business card, flyer, A4). For anything printed, put `data-dpi="300"` on the root `<svg>`: the PDF then has the real size (2480 px at 300 dpi = 21 cm, `1004×650` = a 85 × 55 mm card). `--scale` only sharpens images, it never enlarges the PDF page.
+
+The PDF keeps real, selectable text with the fonts embedded (only the letters used), vector shapes, gradients and clip paths, and images at their own resolution. Shadows, blurs and masks become 300 dpi images (listed in the report). Colours are RGB: say so if the user mentions a print shop, some ask for CMYK. If a user font's licence forbids embedding, no PDF is made: offer `--pdf-outlines`. Do not route a PDF through Photopea: its PDF export replaces fonts or turns text into drawings. If the user still exports a PDF from Photopea, tell them to tick "vectorize text", untick "rasterize all" and set the margin to 0.
 
 ## 2. Draw the design as an SVG that follows the convention
 
@@ -67,6 +72,7 @@ When the user wants an existing document (image or screenshot) rebuilt as layers
 ```bash
 node SKILL_DIR/scripts/export.mjs check design.svg          # lists layers, or explains each error
 node SKILL_DIR/scripts/export.mjs design.svg --psd --out out # only what was asked
+node SKILL_DIR/scripts/export.mjs design.svg --pdf --bleed 3mm --out out   # print PDF with bleed
 ```
 
 If `check` fails, fix the SVG using the messages and run it again. Do not show the user the errors unless you cannot fix them.
@@ -102,5 +108,6 @@ Answer in the user's language. Give the files, then in a few lines:
 - Photoshop may say some text layers "need to be updated": click **Update**, it is normal (text may move by a pixel or two);
 - Illustrator: open the SVG, then File > Scripts > Other Script… and choose `calques-illustrator.jsx` to get one layer per group;
 - Photopea (free, in the browser) opens the PSD too.
+- PDF: page size, fonts embedded (nothing to install), what became an image, RGB colours (from the PDF part of `rapport.md`).
 
 Details on what cannot be kept editable: `reference/limites.md`.

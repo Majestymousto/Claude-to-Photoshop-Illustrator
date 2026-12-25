@@ -10,6 +10,7 @@ import { initRenderer, renderFull } from './render.mjs';
 import { validateSvg } from './validate.mjs';
 import { buildPsd } from './write-psd.mjs';
 import { buildIllustratorSvg } from './write-ai-svg.mjs';
+import { buildPdf } from './write-pdf.mjs';
 import { buildReport } from './report.mjs';
 import { importPsd } from './import-psd.mjs';
 import { initPdfium, importPdf, PdfImportError } from './import-pdf.mjs';
@@ -50,13 +51,24 @@ function fontSet(assets, opts, withBuffers = true) {
   return { fonts, added, warnings };
 }
 
+/** "3mm", "3", "0.125in", "9pt" → millimetres. */
+function parseBleed(v) {
+  const m = /^\s*(\d+(?:\.\d+)?)\s*(mm|cm|in|pt)?\s*$/i.exec(String(v ?? ''));
+  if (!m) throw new Error('--bleed attend une valeur comme 3mm');
+  const n = parseFloat(m[1]), u = (m[2] || 'mm').toLowerCase();
+  return u === 'cm' ? n * 10 : u === 'in' ? n * 25.4 : u === 'pt' ? (n * 25.4) / 72 : n;
+}
+
 export function parseArgs(argv) {
-  const o = { input: null, out: null, psd: false, illustrator: false, scale: 1, dpi: 72, page: 1, dpiSet: false, lang: 'fr', json: false, name: null, fonts: [] };
+  const o = { input: null, out: null, psd: false, illustrator: false, pdf: false, pdfOutlines: false, bleedMm: 0, scale: 1, dpi: 72, page: 1, dpiSet: false, lang: 'fr', json: false, name: null, fonts: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--psd') o.psd = true;
     else if (a === '--illustrator' || a === '--ai') o.illustrator = true;
-    else if (a === '--all') o.psd = o.illustrator = true;
+    else if (a === '--all') o.psd = o.illustrator = o.pdf = true;
+    else if (a === '--pdf') o.pdf = true;
+    else if (a === '--pdf-outlines') o.pdf = o.pdfOutlines = true;
+    else if (a === '--bleed') o.bleedMm = parseBleed(argv[++i]);
     else if (a === '--json') o.json = true;
     else if (a === '--out') o.out = argv[++i];
     else if (a === '--name') o.name = argv[++i];
@@ -93,7 +105,7 @@ export async function runExport(opts) {
 
   let stats = null, previewPng;
   if (opts.psd) {
-    const r = buildPsd(v.scene, svg, { scale: opts.scale, dpi: opts.dpi });
+    const r = buildPsd(v.scene, svg, { scale: opts.scale, dpi: opts.dpiSet ? opts.dpi : v.scene.dpi || opts.dpi });
     write(`${name}.psd`, r.buffer);
     stats = r.stats;
     previewPng = r.previewPng;
@@ -102,11 +114,33 @@ export async function runExport(opts) {
     write(`${name}-illustrator.svg`, buildIllustratorSvg(svg, v.scene));
     write('calques-illustrator.jsx', readFileSync(assets.jsx));
   }
+  let pdf = null;
+  if (opts.pdf) {
+    // Page size: data-dpi of the design, else --dpi. --scale never enlarges the page (it only sharpens images).
+    const pdfDpi = v.scene.dpi || opts.dpi;
+    const r = await buildPdf(v.scene, svg, { fontsList: fonts.list, fontBuffers: fonts.buffers, dpi: pdfDpi, outlines: opts.pdfOutlines, bleedMm: opts.bleedMm, name, rasterDpi: Math.max(300, pdfDpi * opts.scale) });
+    if (r.buffer) write(`${name}.pdf`, r.buffer);
+    pdf = { ...r, buffer: undefined, file: r.buffer ? `${name}.pdf` : null };
+    for (const w of r.warnings) v.warnings.push({ code: w.code, message: pdfWarning(w, opts.lang) });
+    if (r.blockedFonts) v.warnings.push({ code: 'PDF_FONT_RESTRICTED', message: pdfWarning({ code: 'PDF_FONT_RESTRICTED', fonts: r.blockedFonts }, opts.lang) });
+  }
   write(`${name}-apercu.png`, previewPng || renderFull(svg, opts.scale).png);
   files.push('rapport.md');
-  writeFileSync(join(out, 'rapport.md'), buildReport({ scene: v.scene, stats, files, fontsList: fonts.list, warnings: v.warnings, lang: opts.lang, name }));
+  writeFileSync(join(out, 'rapport.md'), buildReport({ scene: v.scene, stats, files, fontsList: fonts.list, warnings: v.warnings, lang: opts.lang, name, pdf }));
   return { ok: true, out, files, warnings: v.warnings, ms: Date.now() - t0 };
 }
+
+const PDF_WARNINGS = {
+  fr: {
+    PDF_BLEED_SHORT: (w) => `fond perdu de ${w.bleedMm} mm demandé, mais le fond ne déborde pas de la page : prévois un fond (couleur unie ou image) qui dépasse de ${w.bleedMm} mm de chaque côté, sinon un liseré blanc peut apparaître à la coupe`,
+    PDF_FONT_RESTRICTED: (w) => `PDF non produit : la licence de la police ${w.fonts.join(', ')} interdit son intégration dans un PDF. Relance avec --pdf-outlines (les lettres deviennent des tracés, le texte n’est plus sélectionnable) ou choisis une autre police`,
+  },
+  en: {
+    PDF_BLEED_SHORT: (w) => `${w.bleedMm} mm bleed requested, but the background does not extend beyond the page: use a background (flat colour or image) that goes ${w.bleedMm} mm past each edge, or a white edge may show after trimming`,
+    PDF_FONT_RESTRICTED: (w) => `PDF not produced: the licence of the font ${w.fonts.join(', ')} forbids embedding it in a PDF. Run again with --pdf-outlines (letters become paths, the text is no longer selectable) or choose another font`,
+  },
+};
+function pdfWarning(w, lang) { return (PDF_WARNINGS[lang] || PDF_WARNINGS.fr)[w.code](w); }
 
 /** Reverse direction: PSD → convention SVG (to edit) + original image + preview + report. */
 const PDF_ERRORS = {
@@ -153,9 +187,13 @@ export async function runImport(opts) {
   return { ok: v.ok, out, files, errors: v.errors, ...(pdf ? { pages: r.pageCount, page: r.page } : {}), notes: [...fontWarnings.map((w) => ({ layer: '—', code: w.code, message: w.message })), ...r.notes.map((n) => ({ ...n, message: noteMessage(n, opts.lang) }))], ms: Date.now() - t0 };
 }
 
-const USAGE = `Utilisation : node export.mjs design.svg [--psd] [--illustrator] [--out dossier] [--scale 1|2|3] [--dpi 72|300] [--lang fr|en]
+const USAGE = `Utilisation : node export.mjs design.svg [--psd] [--illustrator] [--pdf] [--out dossier] [--scale 1|2|3] [--dpi 72|300] [--lang fr|en]
   --psd          fabrique le PSD (Photoshop, Photopea)
   --illustrator  fabrique le SVG Illustrator + le script de calques
+  --pdf          fabrique un PDF (texte sélectionnable, polices intégrées, taille réelle via data-dpi)
+  --pdf-outlines PDF avec les lettres en tracés (pour un imprimeur)
+  --bleed 3mm    fond perdu autour du PDF (désactivé par défaut)
+  --all          PSD + Illustrator + PDF
   --fonts chemin police (.ttf/.otf) ou dossier de polices fournies par toi (répétable)
   sans les deux : seulement l'aperçu PNG et le rapport (vérification rapide)
 Vérifier un design : node export.mjs check design.svg [--json]

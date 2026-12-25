@@ -16,17 +16,18 @@ export function readFontInfo(bytes) {
   }
   if (!tables.name) throw new Error('NOT_A_FONT');
   const names = readNames(buf, tables.name.offset);
-  let weight = 400, italic = false;
+  let weight = 400, italic = false, fsType = 0;
   if (tables['OS/2']) {
     weight = buf.readUInt16BE(tables['OS/2'].offset + 4) || 400;
     italic = (buf.readUInt16BE(tables['OS/2'].offset + 62) & 1) === 1;
+    fsType = buf.readUInt16BE(tables['OS/2'].offset + 8);
   }
   const sub = names[17] || names[2] || '';
   if (/italic|oblique/i.test(sub)) italic = true;
   const family = names[16] || names[1];
   const postscript = names[6] || `${(family || 'Font').replace(/\s+/g, '')}-${sub.replace(/\s+/g, '') || 'Regular'}`;
   if (!family) throw new Error('NOT_A_FONT');
-  return { family, weight: Math.round(weight / 100) * 100 || 400, style: italic ? 'italic' : 'normal', postscript, variable: !!tables.fvar };
+  return { family, weight: Math.round(weight / 100) * 100 || 400, style: italic ? 'italic' : 'normal', postscript, variable: !!tables.fvar, embedding: embeddingRights(fsType) };
 }
 
 function readNames(buf, off) {
@@ -48,4 +49,18 @@ function readNames(buf, off) {
     if (s && (rank[id] ?? 0) < score) { out[id] = s; rank[id] = score; }
   }
   return out;
+}
+
+/**
+ * OS/2 fsType: may the font be embedded in a PDF?
+ * 'installable' (0) and 'editable' (8) allow it, 'preview' (4) allows a read-only PDF,
+ * 'restricted' (2) forbids it, and bit 0x0200 forbids embedding the letters as a font (outlines only).
+ */
+export function embeddingRights(fsType) {
+  if (fsType & 0x0200) return 'bitmap-only';
+  const usage = fsType & 0x000f;
+  if (usage & 0x0008) return 'editable';
+  if (usage & 0x0004) return 'preview';
+  if (usage & 0x0002) return 'restricted';
+  return 'installable';
 }

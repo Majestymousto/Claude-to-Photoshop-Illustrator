@@ -2,6 +2,16 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les versions suivent [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.12.0] — 2026-12-25
+
+### Ajouté
+
+- **Export PDF** `--pdf` (PDFKit, intégré, hors ligne) : vrai texte sélectionnable, polices intégrées en sous-ensemble, graisse, crénage, letter-spacing, alignement et accents respectés ; formes, dégradés, contours, pointillés et découpes en vectoriel ; ombres, flous et masques en image à 300 dpi ; images à leur résolution d'origine avec leur transparence.
+- `--pdf-outlines` (lettres en tracés), `--bleed 3mm` (fond perdu, zone de coupe, fond étendu ou avertissement), taille de page réelle avec `data-dpi` sur le `<svg>` (arrondie au demi-millimètre).
+- Licence des polices vérifiée avant l'intégration (champ fsType) : si elle l'interdit, pas de PDF et proposition des tracés.
+- `--all` inclut désormais le PDF.
+- SKILL.md : conseil pour l'export PDF de Photopea.
+
 ## [0.11.0] — 2026-12-24
 
 ### Ajouté

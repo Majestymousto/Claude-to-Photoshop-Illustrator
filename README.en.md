@@ -61,6 +61,23 @@ node skill/design-to-psd/scripts/export.mjs import client.psd                # �
 node skill/design-to-psd/scripts/export.mjs client-import/client.svg --psd   # → new PSD + preview
 ```
 
+## PDF export (print or share)
+
+```bash
+node skill/design-to-psd/scripts/export.mjs design.svg --pdf --out out              # faithful PDF
+node skill/design-to-psd/scripts/export.mjs design.svg --pdf --bleed 3mm --out out  # with bleed for the print shop
+node skill/design-to-psd/scripts/export.mjs design.svg --pdf-outlines --out out     # outlined letters
+```
+
+- **Real, selectable text**, fonts embedded (only the letters used): nothing to install, no Helvetica fallback.
+- Shapes, gradients and clip paths as **vectors**; shadows and blurs as 300 dpi images.
+- Images at their original resolution, transparency kept.
+- **Real size** with `data-dpi="300"` on the `<svg>` (2480 px = 21 cm). `--scale` never enlarges the page.
+- RGB colours (some print shops ask for CMYK: the report says so).
+- `--all` makes PSD + Illustrator + PDF.
+
+Why not Photopea? Its PDF export replaces fonts with Helvetica or turns text into drawings. If you must use it: tick "vectorize text", untick "rasterize all" and set the margin to 0.
+
 ### From a PDF
 
 A native PDF (exported from Word, InDesign, Canva…) already holds its texts, fonts, sizes and positions: the skill **reads** them instead of guessing from an image. If you have both the PDF and an image of the same document, give the PDF.

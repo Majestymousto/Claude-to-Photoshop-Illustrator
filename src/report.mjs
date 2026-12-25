@@ -53,7 +53,7 @@ const T = {
   },
 };
 
-export function buildReport({ scene, stats = null, files, fontsList, warnings = [], lang = 'fr', name }) {
+export function buildReport({ scene, stats = null, files, fontsList, warnings = [], lang = 'fr', name, pdf = null }) {
   const t = T[lang] || T.fr;
   const byPath = new Map((stats || []).map((s) => [String(s.path), s]));
   const layers = flattenLayers(scene.layers);
@@ -91,8 +91,53 @@ export function buildReport({ scene, stats = null, files, fontsList, warnings = 
   out.push(`## ${t.layers}`, '', `| ${t.name} | ${t.kind} | ${t.editable} |`, '|---|---|---|', ...rows, '');
   if (files.some((f) => f.endsWith('.psd'))) out.push(`## ${t.ps}`, '', ...t.psSteps.map((s, i) => `${i + 1}. ${s}`), '');
   if (files.some((f) => f.endsWith('.jsx'))) out.push(`## ${t.ai}`, '', ...t.aiSteps.map((s, i) => `${i + 1}. ${s}`), '');
+  if (pdf && pdf.file) out.push(...pdfSection(pdf, lang));
   if (warnings.length) out.push(`## ${t.warnings}`, '', ...warnings.map((w) => `- ${w.message}`), '');
   return out.join('\n');
 }
 
 function esc(s) { return String(s).replace(/\|/g, '\\|'); }
+
+const PDF_T = {
+  fr: {
+    title: 'PDF', size: (p) => `Taille de page : ${mm(p.widthMm)} × ${mm(p.heightMm)} mm (${p.dpi} dpi)${p.bleedMm ? `, plus ${mm(p.bleedMm)} mm de fond perdu de chaque côté (zone de coupe indiquée dans le PDF)` : ', sans fond perdu'}.`,
+    text: (p, n) => p.outlines ? `Textes : ${n} calque(s) en tracés (lettres vectorielles, texte non sélectionnable), comme demandé pour l’impression.` : `Textes : ${n} calque(s) en vrai texte sélectionnable. Les polices sont intégrées au fichier (seulement les lettres utilisées) : rien à installer pour l’ouvrir ou l’imprimer.`,
+    vector: (n) => `${n} forme(s), dégradé(s) ou découpe(s) en vectoriel (nettes à toutes les tailles).`,
+    images: (n) => `${n} image(s) à leur résolution d’origine.`,
+    raster: (l) => `En image à 300 dpi ou plus (ombres, flous, masques ou éléments complexes) : ${l}.`,
+    rgb: 'Couleurs en RVB (sRGB). Certains imprimeurs demandent du CMJN : ils convertissent en général eux-mêmes, mais demande-leur avant d’envoyer le fichier.',
+    hidden: (l) => `Calques masqués, absents du PDF : ${l}.`,
+    baked: (l) => `Ombres ou effets en image à 300 dpi, sous le texte qui reste sélectionnable : ${l}.`,
+  },
+  en: {
+    title: 'PDF', size: (p) => `Page size: ${mm(p.widthMm)} × ${mm(p.heightMm)} mm (${p.dpi} dpi)${p.bleedMm ? `, plus ${mm(p.bleedMm)} mm bleed on each side (trim box set in the PDF)` : ', no bleed'}.`,
+    text: (p, n) => p.outlines ? `Text: ${n} layer(s) as outlines (vector letters, not selectable), as requested for print.` : `Text: ${n} layer(s) as real, selectable text. Fonts are embedded (only the letters used): nothing to install to open or print it.`,
+    vector: (n) => `${n} shape(s), gradient(s) or clip path(s) as vectors (sharp at any size).`,
+    images: (n) => `${n} image(s) at their original resolution.`,
+    raster: (l) => `As images at 300 dpi or more (shadows, blurs, masks or complex elements): ${l}.`,
+    rgb: 'Colours are RGB (sRGB). Some printers ask for CMYK: they usually convert it themselves, but ask them before sending the file.',
+    hidden: (l) => `Hidden layers, left out of the PDF: ${l}.`,
+    baked: (l) => `Shadows or effects as images at 300 dpi, under text that stays selectable: ${l}.`,
+  },
+};
+function mm(v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); }
+function pdfSection(pdf, lang) {
+  const t = PDF_T[lang] || PDF_T.fr;
+  const st = pdf.stats || [];
+  const names = (k) => st.filter((s) => s.kind === k).map((s) => `« ${s.path[s.path.length - 1]} »`);
+  const out = [`## ${t.title} (\`${pdf.file}\`)`, '', `- ${t.size(pdf.page)}`];
+  const nt = st.filter((s) => s.kind === 'text').length;
+  if (nt) out.push(`- ${t.text(pdf.page, nt)}`);
+  const nv = st.filter((s) => s.kind === 'vector').length;
+  if (nv) out.push(`- ${t.vector(nv)}`);
+  const ni = st.filter((s) => s.kind === 'image-original').length;
+  if (ni) out.push(`- ${t.images(ni)}`);
+  const baked = st.filter((s) => s.kind === 'text' && s.baked).map((s) => `« ${s.path[s.path.length - 1]} »`);
+  const rl = names('raster');
+  if (rl.length) out.push(`- ${t.raster(rl.join(', '))}`);
+  if (baked.length) out.push(`- ${t.baked(baked.join(', '))}`);
+  const hl = names('hidden');
+  if (hl.length) out.push(`- ${t.hidden(hl.join(', '))}`);
+  out.push(`- ${t.rgb}`, '');
+  return out;
+}

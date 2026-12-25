@@ -62,3 +62,21 @@ If the user has both the PDF and an image of the same document, use the PDF: its
 | Several pages | One page per import (`--page N`, default 1); the report gives the page count |
 | Rotation, CropBox | Applied: the SVG has the size and orientation of the page as displayed |
 | Size | `--dpi 72` (default) = 1 px per point; `--dpi 150` or `300` for more pixels |
+
+## PDF (`--pdf`)
+
+| In the design | In the PDF |
+|---|---|
+| Text | Real, selectable text; font embedded as a subset (only the letters used); weight, kerning, letter-spacing, alignment and accents kept |
+| Text, `--pdf-outlines` | Letters as vector paths (not selectable), for a printer that asks for it |
+| Text with a shadow or filter | Shadow as a 300 dpi image, real text on top |
+| Flat or gradient shape, stroke, dashes, clip path | Vector |
+| Shape with filter (blur, shadow), mask or pattern | Image at 300 dpi or more |
+| Embedded PNG or JPEG image | The original file, at its own resolution, transparency kept |
+| Hidden layer | Left out |
+| Page size | `data-dpi` (or `--dpi`); `--scale` never enlarges the page |
+| `--bleed 3mm` | Page larger by 3 mm per side, trim box set; a flat or gradient background is extended, otherwise a warning |
+| Font whose licence forbids embedding | No PDF; use `--pdf-outlines` or another font |
+| Colours | RGB (sRGB), no CMYK conversion |
+
+Photopea's own PDF export replaces fonts (Helvetica) or turns text into drawings: use `--pdf`. If a PDF must come from Photopea anyway: tick "vectorize text", untick "rasterize all", margin 0.

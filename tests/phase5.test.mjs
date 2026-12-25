@@ -63,5 +63,5 @@ test('P5 skill autonome : marche copié ailleurs, sans node_modules', { skip: !e
   const out = tmp();
   const r = run(join(dir, 'design-to-psd', 'scripts', 'export.mjs'), [AFFICHE, '--out', out, '--all']);
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(readdirSync(out).length, 5);
+  assert.equal(readdirSync(out).length, 6); // --all : PSD, Illustrator (SVG + jsx), PDF, aperçu, rapport
 });

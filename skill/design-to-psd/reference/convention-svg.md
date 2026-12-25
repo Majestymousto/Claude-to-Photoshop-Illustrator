@@ -8,10 +8,14 @@ Every design meant for export is a single SVG file that follows these rules. The
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
 ```
 
+For print: `<svg … width="2480" height="3508" viewBox="0 0 2480 3508" data-dpi="300">` (A4).
+
 - `width` and `height` are plain numbers in pixels (no `mm`, `%`, `em`). `px` is tolerated.
 - `viewBox` is `0 0 width height` with the same numbers. No hidden scaling.
 - Maximum 30,000 px per side.
 - Add `xmlns:xlink` only if you use `xlink:href`.
+
+- Optional `data-dpi="300"`: the real size of the design, used for the PDF page size and the PSD resolution (2480 px at 300 dpi = 210 mm). A page within 0.1 mm of a half millimetre is rounded to it (1004 px = 85 mm). Without it, `--dpi` is used (72 by default: 1 px = 1 point).
 
 Common sizes: square post 1080×1080, story 1080×1920, YouTube thumbnail 1280×720, A4 at 300 dpi 2480×3508, business card 85×55 mm at 300 dpi 1004×650.
 
