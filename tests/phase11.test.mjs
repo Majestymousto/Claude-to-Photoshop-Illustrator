@@ -9,7 +9,7 @@ import { PNG } from 'pngjs';
 import { ROOT, setupRenderer } from './helpers.mjs';
 import { initPdfium, importPdf } from '../src/import-pdf.mjs';
 
-const cli = join(ROOT, 'src', 'cli.mjs');
+const cli = process.env.DTP_CLI ? join(ROOT, process.env.DTP_CLI) : join(ROOT, 'src', 'cli.mjs'); // DTP_CLI=skill/design-to-psd/scripts/export.mjs : tests on the shipped bundle
 const run = (args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
 const tmp = () => mkdtempSync(join(tmpdir(), 'p11-'));
 const POSTER = join(ROOT, 'tests', 'svg', 'pdf', 'affiche-5-polices.svg');

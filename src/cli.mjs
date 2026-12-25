@@ -105,7 +105,8 @@ export async function runExport(opts) {
 
   let stats = null, previewPng;
   if (opts.psd) {
-    const r = buildPsd(v.scene, svg, { scale: opts.scale, dpi: opts.dpiSet ? opts.dpi : v.scene.dpi || opts.dpi });
+    // Resolution = real dpi × scale: ×2 doubles the pixels AND the resolution, so the print size stays the same.
+    const r = buildPsd(v.scene, svg, { scale: opts.scale, dpi: (opts.dpiSet ? opts.dpi : v.scene.dpi || opts.dpi) * opts.scale });
     write(`${name}.psd`, r.buffer);
     stats = r.stats;
     previewPng = r.previewPng;
@@ -132,14 +133,19 @@ export async function runExport(opts) {
 
 const PDF_WARNINGS = {
   fr: {
-    PDF_BLEED_SHORT: (w) => `fond perdu de ${w.bleedMm} mm demandé, mais le fond ne déborde pas de la page : prévois un fond (couleur unie ou image) qui dépasse de ${w.bleedMm} mm de chaque côté, sinon un liseré blanc peut apparaître à la coupe`,
+    PDF_BLEED_EDGE: (w) => `fond perdu : le calque « ${w.layer} » touche le bord ${frEdges(w.edges)} mais ne déborde pas de la page. Un liseré blanc peut apparaître à la coupe. Prolonge-le de ${w.bleedMm} mm (${w.px} px) au-delà ${w.edges.length > 1 ? 'de chacun de ces bords' : 'de ce bord'} (pour le bord gauche par exemple : x="-${w.px}" et width augmentée de ${w.px})`,
     PDF_FONT_RESTRICTED: (w) => `PDF non produit : la licence de la police ${w.fonts.join(', ')} interdit son intégration dans un PDF. Relance avec --pdf-outlines (les lettres deviennent des tracés, le texte n’est plus sélectionnable) ou choisis une autre police`,
   },
   en: {
-    PDF_BLEED_SHORT: (w) => `${w.bleedMm} mm bleed requested, but the background does not extend beyond the page: use a background (flat colour or image) that goes ${w.bleedMm} mm past each edge, or a white edge may show after trimming`,
+    PDF_BLEED_EDGE: (w) => `bleed: layer “${w.layer}” touches the ${w.edges.join(', ')} edge but does not extend beyond the page. A white line may show after trimming. Extend it by ${w.bleedMm} mm (${w.px} px) past ${w.edges.length > 1 ? 'each of these edges' : 'that edge'} (for the left edge, for example: x="-${w.px}" and width increased by ${w.px})`,
     PDF_FONT_RESTRICTED: (w) => `PDF not produced: the licence of the font ${w.fonts.join(', ')} forbids embedding it in a PDF. Run again with --pdf-outlines (letters become paths, the text is no longer selectable) or choose another font`,
   },
 };
+function frEdges(e) {
+  const n = { left: 'gauche', top: 'haut', right: 'droit', bottom: 'bas' };
+  const l = e.map((x) => n[x]);
+  return l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0];
+}
 function pdfWarning(w, lang) { return (PDF_WARNINGS[lang] || PDF_WARNINGS.fr)[w.code](w); }
 
 /** Reverse direction: PSD → convention SVG (to edit) + original image + preview + report. */

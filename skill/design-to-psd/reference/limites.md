@@ -54,14 +54,15 @@ If the user has both the PDF and an image of the same document, use the PDF: its
 | Flat fill (rectangle, circle, path) | Editable shape |
 | Straight stroked line (rule) | Filled rectangle, editable |
 | Other stroked path | Shape with a stroke: editable in the SVG, image in the PSD |
-| Image | Image (embedded PNG) |
+| Image | Image (embedded PNG) at its original resolution, transparency kept |
 | Gradient, pattern, shading, complex effect | Image cut from the page render (listed in the report) |
 | Text without a Unicode mapping | Image, listed in the report: the content is never guessed |
 | Scanned page (an image, no text) | Only `*-original.png`: rebuild with the "reproduce an existing image" method |
 | Password-protected PDF | Refused with a clear message, no bypass |
 | Several pages | One page per import (`--page N`, default 1); the report gives the page count |
 | Rotation, CropBox | Applied: the SVG has the size and orientation of the page as displayed |
-| Size | `--dpi 72` (default) = 1 px per point; `--dpi 150` or `300` for more pixels |
+| Size | `--dpi 72` (default) = 1 px per point; `--dpi 150` or `300` for more pixels; written as `data-dpi` in the SVG |
+| Font name with an app prefix (`InvoiceInter-SemiBold`) | Recognised family and weight (Inter 600) |
 
 ## PDF (`--pdf`)
 
@@ -75,7 +76,7 @@ If the user has both the PDF and an image of the same document, use the PDF: its
 | Embedded PNG or JPEG image | The original file, at its own resolution, transparency kept |
 | Hidden layer | Left out |
 | Page size | `data-dpi` (or `--dpi`); `--scale` never enlarges the page |
-| `--bleed 3mm` | Page larger by 3 mm per side, trim box set; a flat or gradient background is extended, otherwise a warning |
+| `--bleed 3mm` | Page larger by 3 mm per side, trim box set; a flat or gradient background is extended; any other shape or image that touches the edge without going past it is named in a warning |
 | Font whose licence forbids embedding | No PDF; use `--pdf-outlines` or another font |
 | Colours | RGB (sRGB), no CMYK conversion |
 

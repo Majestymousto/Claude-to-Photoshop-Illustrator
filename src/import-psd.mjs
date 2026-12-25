@@ -22,6 +22,14 @@ const WEIGHT_WORDS = [
   [/semi ?bold|demi ?bold/i, 600], [/extra ?bold|ultra ?bold/i, 800], [/black|heavy/i, 900], [/bold/i, 700],
 ];
 
+/** Resolution of the PSD in pixels per inch (data-dpi of the imported SVG), or null. */
+function psdDpi(psd) {
+  const r = psd.imageResources?.resolutionInfo;
+  if (!r || !(r.horizontalResolution > 0)) return null;
+  const ppi = /cm/i.test(r.horizontalResolutionUnit || '') ? r.horizontalResolution * 2.54 : r.horizontalResolution;
+  return Math.round(ppi * 1000) / 1000;
+}
+
 /** Reads a PSD with plain pixel buffers (no canvas in Node). */
 export function readPsdNoCanvas(buffer, opts = {}) {
   initializeCanvas(noCanvas, plainImageData);
@@ -103,7 +111,7 @@ export function importPsd(buffer, { fontsList, defaultFamily = 'Montserrat' } = 
     body = `\n<g data-layer="${xml(n)}" data-type="background"><rect width="${W}" height="${H}" fill="#FFFFFF" fill-opacity="0"/></g>` + body;
     summary.unshift({ name: n, depth: 0, kind: 'shape', background: true, added: true });
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${body}\n</svg>\n`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"${psdDpi(psd) ? ` data-dpi="${psdDpi(psd)}"` : ''}>${body}\n</svg>\n`;
   const composite = psd.imageData ? encodePng(W, H, psd.imageData.data) : null;
   return { svg, width: W, height: H, composite, compositePixels: psd.imageData?.data ?? null, notes, layers: summary };
 }
@@ -161,28 +169,58 @@ function textToSvg(t, fontsList, defaultFamily, note) {
   return `<text ${attrs.join(' ')}${wrap}>${content}</text>`;
 }
 
-/** PostScript name from the PSD → an embedded font (same face, same family, or the default family). */
-export function mapFont(ps, list, defaultFamily = 'Montserrat') {
-  const exact = list.find((f) => f.postscript.toLowerCase() === String(ps).toLowerCase());
+/**
+ * PostScript name (PSD or PDF) → an embedded font (same face, same family, or a look-alike family).
+ * The weight comes from the name first ("…-SemiBold" → 600). The family is recognised even behind a
+ * CamelCase prefix added by an app ("InvoiceInter-SemiBold" → Inter), but never inside a word ("Printer" is not Inter).
+ * hintWeight: weight declared by the file, used only when the name says nothing.
+ */
+export function mapFont(ps, list, defaultFamily = 'Montserrat', hintWeight = 0) {
+  const name = String(ps || '');
+  const exact = list.find((f) => f.postscript.toLowerCase() === name.toLowerCase());
   if (exact) return { family: exact.family, weight: exact.weight, style: exact.style, replaced: false };
-  const [fam = '', sub = ''] = String(ps).split('-');
-  const weight = (WEIGHT_WORDS.find(([re]) => re.test(sub)) || [, 400])[1];
-  const style = /italic|oblique/i.test(sub) ? 'italic' : 'normal';
-  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const sameFamily = list.filter((f) => norm(f.family) === norm(fam) || norm(f.postscript.split('-')[0]) === norm(fam));
-  const pool = sameFamily.length ? sameFamily : list.filter((f) => f.family === lookAlike(ps, defaultFamily));
-  const best = pool.slice().sort((p, q) => Math.abs(p.weight - weight) - Math.abs(q.weight - weight))[0] || list[0];
-  return { family: best.family, weight: best.weight, style, replaced: !sameFamily.length || best.weight !== weight };
+  const dash = name.indexOf('-');
+  const fam = dash >= 0 ? name.slice(0, dash) : name;
+  const sub = dash >= 0 ? name.slice(dash + 1) : '';
+  // Weight/style words may also be glued to the family ("InterSemiBold", "Inter,Bold").
+  const words = camelWords(name);
+  const subWords = sub ? camelWords(sub).join(' ') : words.join(' ');
+  const named = WEIGHT_WORDS.find(([re]) => re.test(subWords));
+  const weight = named ? named[1] : (/regular|book|normal|roman/i.test(subWords) || !(hintWeight > 0) ? 400 : Math.round(hintWeight / 100) * 100);
+  const style = /italic|oblique/i.test(subWords) ? 'italic' : 'normal';
+  const families = [...new Set(list.map((f) => f.family))].sort((a, b) => b.length - a.length);
+  const famMatch = families.find((F) => sameFamilyName(fam, F)) || (!sub ? families.find((F) => containsFamilyWord(name, F)) : null);
+  const pool = famMatch ? list.filter((f) => f.family === famMatch) : list.filter((f) => f.family === lookAlike(name, defaultFamily));
+  const best = (pool.length ? pool : list).slice().sort((p, q) => Math.abs(p.weight - weight) - Math.abs(q.weight - weight) || (p.style === style ? -1 : 1))[0];
+  return { family: best.family, weight: best.weight, style, replaced: !famMatch || best.weight !== weight };
 }
 
-/** Closest embedded family for a font we do not have, from the look of its name. */
+/** "InvoiceInter-SemiBold" → ["Invoice", "Inter", "Semi", "Bold"]. */
+function camelWords(s) {
+  return String(s).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').split(/[\s_,+\-]+/).filter(Boolean);
+}
+/** The family part equals the family, or ends/starts with it at a CamelCase boundary. */
+function sameFamilyName(part, family) {
+  const F = family.replace(/\s+/g, '');
+  if (part.toLowerCase() === F.toLowerCase()) return true;
+  if (part.length > F.length && part.endsWith(F) && /[a-z0-9]/.test(part[part.length - F.length - 1]) && /[A-Z]/.test(F[0])) return true;
+  if (part.length > F.length && part.startsWith(F) && /[A-Z0-9]/.test(part[F.length])) return true;
+  return false;
+}
+function containsFamilyWord(name, family) {
+  const w = camelWords(name).join(' ').toLowerCase();
+  return new RegExp(`(^| )${family.toLowerCase()}( |$)`).test(w);
+}
+
+/** Closest embedded family for a font we do not have, from the look of its name (whole words only). */
 function lookAlike(ps, defaultFamily) {
-  const n = String(ps);
-  if (/script|brush|hand|signature|vibes|calligraph/i.test(n)) return 'Dancing Script';
-  if (/impact|compressed|condensed|bebas|league ?gothic/i.test(n)) return 'Oswald';
-  if (/didot|bodoni|playfair|display ?serif/i.test(n)) return 'Playfair Display';
-  if (/times|georgia|garamond|serif|baskerville|minion|caslon|cambria|merriweather/i.test(n) && !/sans/i.test(n)) return 'Lora';
-  if (/arial|helvetica|inter|roboto|segoe|sf ?pro|san ?francisco|open ?sans|verdana|tahoma|myriad|frutiger|univers/i.test(n)) return 'Inter';
+  const n = ' ' + camelWords(ps).join(' ').toLowerCase() + ' ';
+  const has = (re) => re.test(n);
+  if (has(/ (script|brush|hand|signature|vibes|calligraph\w*) /)) return 'Dancing Script';
+  if (has(/ (impact|compressed|condensed|bebas|league gothic) /)) return 'Oswald';
+  if (has(/ (didot|bodoni|playfair|display serif) /)) return 'Playfair Display';
+  if (has(/ (times|georgia|garamond|serif|baskerville|minion|caslon|cambria|merriweather) /) && !has(/ sans /)) return 'Lora';
+  if (has(/ (arial|helvetica|inter|roboto|segoe|sf pro|san francisco|open sans|verdana|tahoma|myriad|frutiger|univers|calibri) /)) return 'Inter';
   return defaultFamily;
 }
 

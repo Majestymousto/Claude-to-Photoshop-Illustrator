@@ -2,6 +2,15 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les versions suivent [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.12.1] — 2026-12-25
+
+### Corrigé
+
+- **Import PDF** : la taille du texte tient compte de l'échelle de la page (un titre de 270 px ne devient plus 562,5 px) ; la graisse est lue dans le nom de la police, même derrière un préfixe (« InvoiceInter-SemiBold » → Inter 600, sans confondre « Printer » avec Inter) ; les images gardent leur résolution d'origine et leur transparence, quel que soit `--dpi` ; le SVG importé porte `data-dpi` (depuis un PDF comme depuis un PSD).
+- **PSD** : la résolution vaut data-dpi × `--scale`, la taille imprimée ne change plus avec `--scale`.
+- **Fond perdu** : avertissement (console et rapport) pour chaque forme ou image qui touche le bord sans déborder, avec le calque et la correction à faire.
+- **Pages écran** : sans `data-dpi`, la page n'est plus arrondie au demi-millimètre (1280 × 720 px = 1280 × 720 pt).
+
 ## [0.12.0] — 2026-12-25
 
 ### Ajouté

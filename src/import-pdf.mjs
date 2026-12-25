@@ -84,13 +84,16 @@ export function importPdf(bytes, { fontsList, page: pageNumber = 1, dpi = 72 } =
     if (type === OBJ.IMAGE) {
       const box = deviceBox(P, mem, obj, parentMatrix, dev, W, H);
       if (!box) return;
-      // On a rotated page the image bitmap is not turned: cut it from the page render instead.
-      const bmp = rotation ? 0 : P.FPDFImageObj_GetRenderedBitmap(doc, page, obj);
+      // Native resolution: render the image object with a matrix of its own pixel size, then put the matrix back.
+      // Rotated page, rotated or flipped image: cut it from the page render instead.
+      const bmp = rotation ? 0 : nativeImageBitmap(P, mem, doc, page, obj);
       let png = bmp ? bitmapToPng(P, M, bmp) : null;
       if (bmp) P.FPDFBitmap_Destroy(bmp);
+      // A native image keeps its exact place and size; a piece cut from the render keeps the pixel grid.
+      const place = png ? deviceBox(P, mem, obj, parentMatrix, dev, W, H, true) : box;
       if (!png) png = cropPng(original, box);
       counters.image++;
-      layers.push({ z: myZ, kind: 'image', name: `Image ${counters.image}`, svg: imageSvg(png, box), box, reason: 'pixels' });
+      layers.push({ z: myZ, kind: 'image', name: `Image ${counters.image}`, svg: imageSvg(png, place), box, reason: 'pixels' });
       return;
     }
     // Shading (gradient) or anything else: keep the look, as pixels cut from the page render.
@@ -132,8 +135,8 @@ export function importPdf(bytes, { fontsList, page: pageNumber = 1, dpi = 72 } =
       continue;
     }
     const ps = stripSubset(r.font);
-    const font = mapFont(ps, fontsList, lookAlikeDefault(ps));
-    const weight = font.replaced && r.weight ? nearestWeight(fontsList, font.family, r.weight) : font.weight;
+    const font = mapFont(ps, fontsList, lookAlikeDefault(ps), r.weight);
+    const weight = font.weight;
     const t = { ...r, ps, family: font.family, weight, italic: font.style === 'italic' || /italic|oblique/i.test(ps) };
     const measured = !t.angle ? inkFromRender(original, r.ink) : null;
     if (measured != null) t.inkLen = measured;
@@ -171,7 +174,8 @@ export function importPdf(bytes, { fontsList, page: pageNumber = 1, dpi = 72 } =
       summary.push({ name, depth: 0, kind: 'image', reason: l.reason });
     }
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n${body.join('\n')}\n</svg>\n`;
+  // data-dpi keeps the real size of the page (exporting this SVG to PDF gives the same page size).
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" data-dpi="${round(dpi, 3)}">\n${body.join('\n')}\n</svg>\n`;
 
   P.FPDF_ClosePage(page);
   P.FPDF_CloseDocument(doc);
@@ -190,16 +194,27 @@ function fitSpacing(t) {
   const chars = [...t.text].length;
   if (!(target > 0) || chars < 2) return { kerning: 'auto', letterSpacing: 0 };
   const measure = (kerning, ls) => inkWidth(t, kerning, ls);
-  const withK = measure('auto', 0), noK = measure('none', 0);
-  const kerning = Math.abs(noK - target) < Math.abs(withK - target) ? 'none' : 'auto';
-  let width = kerning === 'none' ? noK : withK;
-  let ls = 0;
-  if (Math.abs(target - width) > 1) {
-    ls = round((target - width) / (chars - 1), 3);
-    const w2 = measure(kerning, ls);
-    if (Math.abs(w2 - target) > Math.abs(width - target)) ls = 0; else width = w2;
-  }
-  return { kerning, letterSpacing: ls, measured: width, target };
+  // For each kerning mode: width without spacing, then the letter-spacing that closes the gap.
+  const fit = (kerning) => {
+    const w0 = measure(kerning, 0);
+    let best = { kerning, letterSpacing: 0, measured: w0, err: Math.abs(w0 - target) };
+    if (best.err > 1) {
+      const raw = (target - w0) / (chars - 1);
+      // A round value (0.5 px steps) if it fits as well: letter-spacing="4" rather than 3.952.
+      for (const ls of [Math.round(raw * 2) / 2, round(raw, 3)]) {
+        if (!ls) continue;
+        const w = measure(kerning, ls), err = Math.abs(w - target);
+        if (err < best.err - 1e-9 && (err <= 1 || err < best.err)) { best = { kerning, letterSpacing: ls, measured: w, err }; if (err <= 1) break; }
+      }
+    }
+    return best;
+  };
+  const auto = fit('auto');
+  if (auto.err <= 1 && !auto.letterSpacing) return { ...auto, target };
+  const none = fit('none');
+  // Prefer the default (kerning on) unless turning it off is clearly closer.
+  const pick = none.err + 0.75 < auto.err || (none.err <= 1 && auto.err > 1) || (none.err <= 1 && !none.letterSpacing && auto.letterSpacing) ? none : auto;
+  return { kerning: pick.kerning, letterSpacing: pick.letterSpacing, measured: pick.measured, target };
 }
 
 function inkWidth(t, kerning, ls) {
@@ -214,7 +229,7 @@ function inkWidth(t, kerning, ls) {
 
 function textSvg(t, spacing) {
   const attrs = [
-    `x="${round(t.x)}"`, `y="${round(t.y)}"`, `font-family="${xml(t.family)}"`, `font-size="${round(t.sizePx, 3)}"`,
+    `x="${round(t.x)}"`, `y="${round(t.y)}"`, `font-family="${xml(t.family)}"`, `font-size="${snapSize(t.sizePx)}"`,
     ...(t.weight !== 400 ? [`font-weight="${t.weight}"`] : []),
     ...(t.italic ? ['font-style="italic"'] : []),
     `fill="${t.color}"`,
@@ -265,7 +280,10 @@ function readRuns(P, mem, tp, dev, scale, objIndex) {
       box = { left: Math.min(...pts.map((p) => p[0])), right: Math.max(...pts.map((p) => p[0])), top: Math.min(...pts.map((p) => p[1])), bottom: Math.max(...pts.map((p) => p[1])) };
       if (box.right - box.left < 0.01) box = null; // spaces
     }
-    const size = P.FPDFText_GetFontSize(tp, i);
+    // Font size in page points: the size set by Tf, times the scale of the text matrix and of the CTM.
+    let mscale = 1;
+    if (P.FPDFText_GetMatrix(tp, i, mx)) { const c = mem.f32(mx + 8), d = mem.f32(mx + 12); const h = Math.hypot(c, d); if (h > 1e-6) mscale = h; }
+    const size = P.FPDFText_GetFontSize(tp, i) * mscale;
     const len = P.FPDFText_GetFontInfo(tp, i, nameBuf, 256, flags);
     const font = len > 1 ? mem.utf8(nameBuf, len - 1) : '';
     P.FPDFText_GetFillColor(tp, i, u, u + 4, u + 8, u + 12);
@@ -403,12 +421,14 @@ function objMatrix(P, mem, obj) {
 const mul = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
 const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 
-function deviceBox(P, mem, obj, parentMatrix, dev, W, H) {
+function deviceBox(P, mem, obj, parentMatrix, dev, W, H, exact = false) {
   const p = mem.alloc(16);
   if (!P.FPDFPageObj_GetBounds(obj, p, p + 4, p + 8, p + 12)) return null;
   const l = mem.f32(p), b = mem.f32(p + 4), r = mem.f32(p + 8), t = mem.f32(p + 12);
   const pts = [[l, b], [r, b], [l, t], [r, t]].map(([x, y]) => dev(...apply(parentMatrix, x, y)));
-  return clampBox({ left: Math.min(...pts.map((q) => q[0])), right: Math.max(...pts.map((q) => q[0])), top: Math.min(...pts.map((q) => q[1])), bottom: Math.max(...pts.map((q) => q[1])) }, W, H);
+  const b2 = { left: Math.min(...pts.map((q) => q[0])), right: Math.max(...pts.map((q) => q[0])), top: Math.min(...pts.map((q) => q[1])), bottom: Math.max(...pts.map((q) => q[1])) };
+  if (exact) return { x: round(b2.left), y: round(b2.top), w: round(b2.right - b2.left), h: round(b2.bottom - b2.top) };
+  return clampBox(b2, W, H);
 }
 function clampBox(b, W, H) {
   const x = Math.max(0, Math.floor(b.left)), y = Math.max(0, Math.floor(b.top));
@@ -417,6 +437,26 @@ function clampBox(b, W, H) {
 }
 
 // ---------- pixels ----------
+function nativeImageBitmap(P, mem, doc, page, obj) {
+  const wh = mem.alloc(8);
+  if (!P.FPDFImageObj_GetImagePixelSize(obj, wh, wh + 4)) return P.FPDFImageObj_GetRenderedBitmap(doc, page, obj);
+  const pw = mem.u32(wh), ph = mem.u32(wh + 4);
+  const m = mem.alloc(24);
+  if (!pw || !ph || pw * ph > 60e6 || !P.FPDFPageObj_GetMatrix(obj, m)) return P.FPDFImageObj_GetRenderedBitmap(doc, page, obj);
+  const orig = [0, 1, 2, 3, 4, 5].map((i) => mem.f32(m + i * 4));
+  if (Math.abs(orig[1]) > 1e-6 || Math.abs(orig[2]) > 1e-6 || orig[0] <= 0 || orig[3] <= 0) return 0;
+  const big = mem.alloc(24);
+  const dv = new DataView(mem.M.HEAPU8.buffer);
+  [pw, 0, 0, ph, 0, 0].forEach((v, i) => dv.setFloat32(big + i * 4, v, true));
+  P.FPDFPageObj_SetMatrix(obj, big);
+  const bmp = P.FPDFImageObj_GetRenderedBitmap(doc, page, obj);
+  const back = mem.alloc(24);
+  const dv2 = new DataView(mem.M.HEAPU8.buffer);
+  orig.forEach((v, i) => dv2.setFloat32(back + i * 4, v, true));
+  P.FPDFPageObj_SetMatrix(obj, back);
+  return bmp;
+}
+
 function renderPage(P, M, page, W, H) {
   const bmp = P.FPDFBitmap_Create(W, H, 1);
   P.FPDFBitmap_FillRect(bmp, 0, 0, W, H, 0xffffffff);
@@ -470,6 +510,8 @@ class Heap {
   freeAll() { for (const p of this.ptrs) this.M.wasmExports.free(p); this.ptrs = []; }
 }
 
+/** 269.99 → 270: float rounding of the PDF matrix, not a real size. */
+const snapSize = (v) => (Math.abs(v - Math.round(v)) < 0.02 ? Math.round(v) : Number(Number(v).toFixed(2)));
 const round = (v, n = 2) => Number(Number(v).toFixed(n));
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();

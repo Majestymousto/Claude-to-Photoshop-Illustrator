@@ -10,7 +10,7 @@ import { readFontInfo } from '../src/font-file.mjs';
 import { readPsdNoCanvas } from '../src/import-psd.mjs';
 
 const MARQUE = join(ROOT, 'tests', 'fonts', 'MarqueTest-Bold.ttf');
-const cli = join(ROOT, 'src', 'cli.mjs');
+const cli = process.env.DTP_CLI ? join(ROOT, process.env.DTP_CLI) : join(ROOT, 'src', 'cli.mjs'); // DTP_CLI=skill/design-to-psd/scripts/export.mjs : tests on the shipped bundle
 const run = (args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" viewBox="0 0 600 300">
 <g data-layer="Fond" data-type="background"><rect width="600" height="300" fill="#102A43"/></g>

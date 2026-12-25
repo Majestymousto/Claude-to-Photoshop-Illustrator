@@ -11,7 +11,7 @@ import { readPsdNoCanvas } from '../src/import-psd.mjs';
 import { PNG } from 'pngjs';
 const decodePng = (buf) => { const p = PNG.sync.read(buf); return { width: p.width, height: p.height, pixels: p.data }; };
 
-const cli = join(ROOT, 'src', 'cli.mjs');
+const cli = process.env.DTP_CLI ? join(ROOT, process.env.DTP_CLI) : join(ROOT, 'src', 'cli.mjs'); // DTP_CLI=skill/design-to-psd/scripts/export.mjs : tests on the shipped bundle
 const run = (args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
 const PDF = (n) => join(ROOT, 'tests', 'pdf', `${n}.pdf`);
 const tmp = () => mkdtempSync(join(tmpdir(), 'p10-'));

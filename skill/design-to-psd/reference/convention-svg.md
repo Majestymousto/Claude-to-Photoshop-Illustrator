@@ -15,7 +15,7 @@ For print: `<svg … width="2480" height="3508" viewBox="0 0 2480 3508" data-dpi
 - Maximum 30,000 px per side.
 - Add `xmlns:xlink` only if you use `xlink:href`.
 
-- Optional `data-dpi="300"`: the real size of the design, used for the PDF page size and the PSD resolution (2480 px at 300 dpi = 210 mm). A page within 0.1 mm of a half millimetre is rounded to it (1004 px = 85 mm). Without it, `--dpi` is used (72 by default: 1 px = 1 point).
+- Optional `data-dpi="300"`: the real size of the design, used for the PDF page size and the PSD resolution (2480 px at 300 dpi = 210 mm; with `--scale 2` the PSD is 600 dpi, same size on paper). With `data-dpi`, a page within 0.1 mm of a half millimetre is rounded to it (1004 px = 85 mm); without it the size is exact. Without it, `--dpi` is used (72 by default: 1 px = 1 point).
 
 Common sizes: square post 1080×1080, story 1080×1920, YouTube thumbnail 1280×720, A4 at 300 dpi 2480×3508, business card 85×55 mm at 300 dpi 1004×650.
 

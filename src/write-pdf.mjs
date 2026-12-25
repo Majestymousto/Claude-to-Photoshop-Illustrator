@@ -30,7 +30,8 @@ export async function buildPdf(scene, svgText, { fontsList, fontBuffers, dpi = 7
   const W = scene.width, H = scene.height;
   // design px → PDF points. Whole pixels cannot hit 85 mm exactly at 300 dpi (1003.9 px):
   // a page within 0.1 mm of a half-millimetre is snapped to it (A4 stays 210 × 297 mm, not 209.97).
-  const snap = (px) => { const mm = (px / dpi) * 25.4, t = Math.round(mm * 2) / 2; return Math.abs(t - mm) <= 0.1 ? t : mm; };
+  // Only for a print design (data-dpi): a screen design (1280 × 720) keeps its exact size in points.
+  const snap = (px) => { const mm = (px / dpi) * 25.4, t = Math.round(mm * 2) / 2; return scene.dpi && Math.abs(t - mm) <= 0.1 ? t : mm; };
   const wMm = snap(W), hMm = snap(H);
   const kx = (wMm * MM) / W, ky = (hMm * MM) / H, k = (kx + ky) / 2;
   const b = bleedMm * MM; // bleed in points
@@ -373,7 +374,22 @@ export async function buildPdf(scene, svgText, { fontsList, fontBuffers, dpi = 7
   for (const l of scene.layers) drawLayer(l, 1, null);
   doc.end();
   await done;
-  if (b > 0 && !bleedExtended) warnings.push({ code: 'PDF_BLEED_SHORT', bleedMm });
+  if (b > 0) {
+    // Every shape or image that touches the edge of the page without going past it: a white line may show after trimming.
+    const need = (bleedMm / 25.4) * dpi; // bleed in design px
+    for (const l of flatten(scene.layers)) {
+      if (l.hidden || l.type === 'group' || l.type === 'text') continue;
+      if (l.type === 'background' && bleedExtended) continue;
+      const g = layerBounds(l.node);
+      if (!g) continue;
+      const edges = [];
+      if (Math.abs(g.x0) <= 0.5) edges.push('left');
+      if (Math.abs(g.y0) <= 0.5) edges.push('top');
+      if (Math.abs(g.x1 - W) <= 0.5) edges.push('right');
+      if (Math.abs(g.y1 - H) <= 0.5) edges.push('bottom');
+      if (edges.length) warnings.push({ code: 'PDF_BLEED_EDGE', layer: l.name, edges, bleedMm, px: Math.ceil(need) });
+    }
+  }
   return {
     buffer: Buffer.concat(chunks), stats, warnings,
     fonts: [...usedFonts.keys()],
@@ -382,6 +398,23 @@ export async function buildPdf(scene, svgText, { fontsList, fontBuffers, dpi = 7
 }
 
 // ---------- helpers ----------
+/** Geometric bounds of the shapes and images of a layer, in design px (clip paths ignored). */
+function layerBounds(layerEl) {
+  const xs = [], ys = [];
+  for (const e of [layerEl, ...descendants(layerEl)]) {
+    if (insideDefs(e, layerEl)) continue;
+    const t = tag(e);
+    const m = ctmOf(e);
+    if (SHAPES.has(t)) {
+      for (const s of subpathsOf(e)) { for (const p of [s.start, ...s.segs.map((g) => [g[4], g[5]])]) { const q = applyMatrix(m, p[0], p[1]); xs.push(q[0]); ys.push(q[1]); } }
+    } else if (t === 'image') {
+      const x = parsePx(e.getAttribute('x')) || 0, y = parsePx(e.getAttribute('y')) || 0, w = parsePx(e.getAttribute('width')), h = parsePx(e.getAttribute('height'));
+      if (w > 0 && h > 0) for (const p of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { const q = applyMatrix(m, p[0], p[1]); xs.push(q[0]); ys.push(q[1]); }
+    }
+  }
+  return xs.length ? { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } : null;
+}
+
 function textWidth(font, text, size, ls, features) {
   const run = font.font.layout(text, features);
   const s = size / font.font.unitsPerEm;

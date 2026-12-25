@@ -83,7 +83,7 @@ test('P5bis commande complète : import puis export --psd', () => {
   const dir = tmp();
   const psdPath = join(dir, 'client.psd');
   writeFileSync(psdPath, fakePsd());
-  const cli = join(ROOT, 'src', 'cli.mjs');
+  const cli = process.env.DTP_CLI ? join(ROOT, process.env.DTP_CLI) : join(ROOT, 'src', 'cli.mjs'); // DTP_CLI=skill/design-to-psd/scripts/export.mjs : tests on the shipped bundle
   const imp = spawnSync(process.execPath, [cli, 'import', psdPath, '--out', join(dir, 'imp')], { encoding: 'utf8' });
   assert.equal(imp.status, 0, imp.stderr + imp.stdout);
   assert.deepEqual(readdirSync(join(dir, 'imp')).sort(), ['client-apercu.png', 'client-original.png', 'client.svg', 'import-rapport.md']);
