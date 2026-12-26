@@ -1,6 +1,6 @@
 ---
 name: design-to-psd
-description: Turns a design (poster, social post, story, thumbnail, banner, flyer, menu, invitation, business card, logo, book cover) into a layered Photoshop PSD with editable text and shapes, an Illustrator-ready SVG with named layers, and/or a print-ready PDF with selectable text and embedded fonts. Also opens an existing PSD or PDF so it can be edited and exported again, and fills ready-made or saved templates (promo, menu, event, business card, story) with client sheets (logo, colours, fonts, contacts), and learns the user's style from their own or favourite designs. Use when the user asks for a PSD, a Photoshop or Photopea file, an Illustrator/AI/vector file with layers, a PDF of a design (print, bleed, outlined text), "editable layers", a design from a template, for a client or in their own style, or wants to modify or recreate a PSD or PDF they provide. Do not use for a plain image request (PNG/JPG only) with no editable file. Community project, not affiliated with Anthropic or Adobe.
+description: Turns a design (poster, social post, story, banner, flyer, menu, invitation, business card, logo, book cover) into a layered Photoshop PSD with editable text and shapes, an Illustrator-ready SVG with named layers, and/or a print-ready PDF with selectable text and embedded fonts. Also opens an existing PSD or PDF to edit it and export it again, fills ready-made or saved templates with client sheets (logo, colours, fonts, contacts), learns the user's style from their own or favourite designs, and re-lays one design out for other formats or social networks. Use when the user asks for a PSD, a Photoshop or Photopea file, an Illustrator/AI/vector file with layers, a PDF of a design (print, bleed, outlined text), "editable layers", a design from a template, for a client or in their own style, the same design in other formats, or wants to modify or recreate a PSD or PDF they provide. Do not use for a plain image request (PNG/JPG only) with no editable file. Community project, not affiliated with Anthropic or Adobe.
 ---
 
 # design-to-psd
@@ -43,7 +43,7 @@ Examples of every kind of design: `examples/*.svg` (poster, groups, story, thumb
 
 ### Brand guidelines and the user's own fonts
 
-When the user gives a brand charter, inspirations or exact colours, follow them exactly: hex colours as given, their layout, their wording. Do not "improve" a charter.
+When the user gives a brand charter or exact colours, follow them exactly: hex colours as given, the charter's rules, its wording. Do not "improve" a charter. Inspiration designs are different: take their identity, not their layout (see section 6).
 
 If the charter uses a font that is not embedded, ask the user for the font file (`.ttf` or `.otf`; not `.woff`/`.woff2`) instead of substituting. Then:
 
@@ -115,7 +115,7 @@ node SKILL_DIR/scripts/export.mjs remplir promo --donnees valeurs.json [--client
 4. A **TEXT TOO LONG** warning means the text overflows even at the smallest size: tell the user and offer a shorter version; nothing was cut. A text a little long is shrunk automatically (reported).
 5. Photos are cropped to their frame without distortion (`{"fichier": "x.jpg", "cadrage": "haut"}` to keep the top). Ask for a larger photo if the report says it will be blurry.
 
-Client sheets (`fiche.json`: nom, logo, couleurs principale/secondaire/texte/fond, polices titre/texte, telephone, adresse, email, site, reseaux) apply to any template with `--client`. Unreadable text on the client's colours is fixed automatically and reported. Save a sheet with `enregistrer-client fiche.json`, a design with `enregistrer-modele design.svg --nom "…"`. They go to the user's own folder (`--dossier`, default `~/design-to-psd`), never inside the skill folder, so updates do not erase them. Ask the user where they want that folder the first time; on claude.ai, give them the saved files to keep.
+Client sheets are shared with the publier-reseaux skill, which writes the texts of the posts. They (`fiche.json`: nom, logo, couleurs principale/secondaire/texte/fond, polices titre/texte, telephone, adresse, email, site, reseaux) apply to any template with `--client`. Unreadable text on the client's colours is fixed automatically and reported. Save a sheet with `enregistrer-client fiche.json`, a design with `enregistrer-modele design.svg --nom "…"`. They go to the user's own folder (`--dossier`, default `~/design-to-psd`), never inside the skill folder, so updates do not erase them. Ask the user where they want that folder the first time; on claude.ai, give them the saved files to keep.
 
 ## 6. Learn and follow the user's style
 
@@ -129,8 +129,20 @@ node SKILL_DIR/scripts/export.mjs style "Mon style"     # read it before drawing
 - Turn every preference the user states ("plus de gras", "toujours du jaune", "beaucoup d'espace") into a `--note`: rules always win over what was measured. Look at pictures yourself and add what you see as notes; only their colours are read automatically.
 - Before a new design, if the user has a style (`styles` lists them), read it and follow it: rules first, then fonts, weights, capitals, size ratio, colours by role, alignment, margins. The current request wins where it differs.
 - Templates: `remplir <modèle> … --style "Mon style"` (a client sheet with `--client` wins over the style).
+- **Never copy a reference layout.** Inspirations give the identity (colours, fonts, logo use, tone, recurring details such as a footer band or quote marks), never the composition. Each new design needs its own layout: do not reuse a reference's placement of photo, title, boxes and footer, even with other photos and words. Before exporting, compare each design with every reference: if one has the same arrangement, redesign it. Also vary layouts inside a batch. This does not apply when the user asks to reproduce or edit a given design (section "Reproduce an existing image exactly").
 
-## 7. What to tell the user
+## 7. The same design in other formats
+
+When the user wants a design for several networks or formats ("décline-le", "en story", "pour chaque réseau"):
+
+```bash
+node SKILL_DIR/scripts/export.mjs decliner affiche.psd --reseaux facebook,instagram,x,story --out out   # .svg, .psd, .pdf
+node SKILL_DIR/scripts/export.mjs decliner affiche.svg --formats portrait,story,paysage --psd --out out
+```
+
+It writes one ready-to-publish PNG and one editable SVG per format, says which file goes on which network, and lists what to check. The design is recomposed, not cropped. **Look at every picture before giving it**: the layout is computed, the judgement is yours. Read `reference/decliner.md` to fix what looks wrong. A PNG or JPEG has no layers: it is only placed whole on a blurred background, so look for the PSD, PDF or SVG first.
+
+## 8. What to tell the user
 
 Answer in the user's language. Give the files, then in a few lines:
 

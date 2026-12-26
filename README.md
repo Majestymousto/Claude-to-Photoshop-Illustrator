@@ -12,7 +12,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 
 ## État du projet
 
-Version 0.14.0 : le skill est utilisable. La version 1.0 sortira après la recette manuelle complète.
+Version 0.15.0 : le skill est utilisable. La version 1.0 sortira après la recette manuelle complète.
 
 | Phase | Contenu | État |
 |---|---|---|
@@ -31,6 +31,7 @@ Version 0.14.0 : le skill est utilisable. La version 1.0 sortira après la recet
 | 8 ter | **Fidélité et PDF** : crénage désactivable (`font-kerning`), méthode pour reproduire une image au pixel près, **import d'un PDF** (textes, polices et positions lus dans le fichier) | ✅ Terminée |
 | 8 quinquies | **Modèles et fiches clients** : 5 modèles à remplir, texte trop long réduit puis signalé, photo recadrée sans déformation, fiches clients avec contrôle de lisibilité, modèles perso | ✅ Terminée |
 | 8 sexies | **Ton style** : profil de style appris de tes designs et inspirations + tes consignes ; mises à jour automatiques sur claude.ai par la marketplace GitHub | ✅ Terminée |
+| 8 septies | **Un design, tous les réseaux** : `decliner` recompose un design en portrait, story, paysage ou carré ; fiches clients partagées avec le skill [publier-reseaux](https://github.com/Majestymousto/publier-reseaux) pour les textes | ✅ Terminée |
 | 9 | Recette manuelle complète (Photoshop, Illustrator, Inkscape, GIMP, 3 surfaces Claude) puis version 1.0 | ⏳ |
 
 ### Ce qui est déjà prouvé (phase 0)
@@ -89,6 +90,16 @@ node skill/design-to-psd/scripts/export.mjs remplir promo --donnees valeurs.json
 ```
 
 Détails : [reference/modeles.md](skill/design-to-psd/reference/modeles.md).
+
+## Un design, tous les réseaux
+
+À partir d'un SVG, d'un PSD ou d'un PDF, `decliner` recompose le design en portrait (1080 × 1350), story (1080 × 1920), paysage (1600 × 900) ou carré. Les photos ne sont pas déformées et les textes restent modifiables. Regarde chaque image avant de publier : le calcul est automatique.
+
+```bash
+node skill/design-to-psd/scripts/export.mjs decliner affiche.psd --reseaux facebook,instagram,x,story --out out
+```
+
+Pour les textes des publications, le skill [publier-reseaux](https://github.com/Majestymousto/publier-reseaux) partage les mêmes fiches clients. Détails : [reference/decliner.md](skill/design-to-psd/reference/decliner.md).
 
 ## Ton style
 

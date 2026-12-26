@@ -12,7 +12,7 @@ Ask Claude for a visual (poster, flyer, 1080 × 1080 post, story, YouTube thumbn
 
 ## Status
 
-Version 0.10.0: the skill works. Version 1.0 will follow the full manual test pass (Photoshop, Illustrator, Inkscape, GIMP, three Claude surfaces), see [docs/recette.md](docs/recette.md).
+Version 0.15.0: the skill works. Version 1.0 will follow the full manual test pass (Photoshop, Illustrator, Inkscape, GIMP, three Claude surfaces), see [docs/recette.md](docs/recette.md).
 
 ## Install
 
@@ -48,6 +48,10 @@ Only what you ask for:
 ## Templates and client sheets
 
 5 ready-to-fill templates: **promo** (square post), **menu** (A4), **event** (poster), **business card** (85 × 55 mm) and **story**. Give the texts and the photo: a slightly long text is shrunk, a text that is too long is reported (never cut), the photo is cropped without distortion. If required information is missing, Claude asks one single question, and never invents a price, a phone number or a date. A **client sheet** (name, logo, colours, fonts, phone, address, social accounts) applies to any template, with a legibility check of the text on the client's colours. You can save your own designs as templates. Personal templates and sheets live in your own folder (`~/design-to-psd` by default), not in the skill. Details: [reference/modeles.md](skill/design-to-psd/reference/modeles.md).
+
+## One design, every network
+
+`decliner` (or `adapt`) lays a SVG, PSD or PDF out again as a portrait, story, landscape or square version, with undistorted photos and editable text. Look at every picture before publishing. The [publier-reseaux](https://github.com/Majestymousto/publier-reseaux) skill writes the texts of the posts and shares the same client sheets. Details: [reference/decliner.md](skill/design-to-psd/reference/decliner.md).
 
 ## Your style
 

@@ -18,6 +18,7 @@ import { buildImportReport, noteMessage } from './import-report.mjs';
 import { formatCheck } from './check-format.mjs';
 import { sceneToJSON } from './parse.mjs';
 import { TEMPLATE_COMMANDS, runTemplateCommand } from './cli-templates.mjs';
+import { runDeclineCommand } from './cli-decline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const first = (list) => list.find((p) => p && existsSync(p));
@@ -206,6 +207,8 @@ const USAGE = `Utilisation : node export.mjs design.svg [--psd] [--illustrator] 
 Vérifier un design : node export.mjs check design.svg [--json]
 Sens inverse : node export.mjs import fichier.psd|fichier.pdf [--page N] [--dpi 72] [--out dossier] [--lang fr|en]
   → un SVG à modifier, l'image d'origine, un aperçu et un rapport
+Autres formats : node export.mjs decliner design.svg|.psd|.pdf|.png [--reseaux facebook,instagram,x] [--formats portrait,story,paysage,carre]
+  [--cadrage haut|bas|gauche|droite] [--psd --pdf --illustrator] [--out dossier]   → une image prête à publier par format
 Modèles : node export.mjs modeles | champs <modèle> | remplir <modèle> --donnees valeurs.json [--client nom] [--psd --pdf…]
   enregistrer-modele design.svg --nom "Mon modèle" | clients | enregistrer-client fiche.json   (+ --dossier ~/design-to-psd)
 Style : node export.mjs analyser-style a.svg b.psd c.pdf d.jpg --nom "Mon style" [--note "…"] [--ajouter] | styles | style "Mon style"
@@ -213,6 +216,7 @@ Style : node export.mjs analyser-style a.svg b.psd c.pdf d.jpg --nom "Mon style"
 
 export async function main(argv) {
   if (TEMPLATE_COMMANDS[argv[0]]) return runTemplateCommand(argv[0], argv.slice(1));
+  if (argv[0] === 'decliner' || argv[0] === 'adapt') return runDeclineCommand(argv.slice(1));
   const importMode = argv[0] === 'import';
   const checkMode = argv[0] === 'check';
   if (importMode || checkMode) argv = argv.slice(1);

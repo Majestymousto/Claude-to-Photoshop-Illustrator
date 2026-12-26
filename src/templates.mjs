@@ -167,6 +167,9 @@ export function loadClient(file) {
   return { client: c, problems, fontFiles, file: resolve(file) };
 }
 
+/** Fields used when publishing (texts for the networks), written by the user or by the publier-reseaux skill. */
+const PUBLISHING_KEYS = ['ton', 'hashtags', 'liens', 'publier_sur', 'regles', 'ecriture'];
+
 /** Copies a client sheet (and its logo, font files) into library/clients/. Returns the new sheet path. */
 export function saveClient(file, library, { replace = false } = {}) {
   const { client, problems, fontFiles } = loadClient(file);
@@ -177,6 +180,10 @@ export function saveClient(file, library, { replace = false } = {}) {
   const dest = join(dir, `${id}.json`);
   if (existsSync(dest) && !replace) return { ok: false, problems: [{ code: 'CLIENT_EXISTS', file: dest }] };
   const raw = JSON.parse(readFileSync(file, 'utf8'));
+  // The sheet is shared with the publier-reseaux skill: what it learnt stays, unless the new sheet says otherwise.
+  if (existsSync(dest)) {
+    try { const old = JSON.parse(readFileSync(dest, 'utf8')); for (const k of PUBLISHING_KEYS) if (raw[k] === undefined && old[k] !== undefined) raw[k] = old[k]; } catch { /* unreadable old sheet: replaced */ }
+  }
   if (client.logo && !/^data:/i.test(client.logo)) {
     const logoName = `${id}-logo${extname(client.logo).toLowerCase()}`;
     copyFileSync(client.logo, join(dir, logoName));

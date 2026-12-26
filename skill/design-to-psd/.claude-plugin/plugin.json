@@ -1,8 +1,8 @@
 {
   "name": "design-to-psd",
   "displayName": "design-to-psd",
-  "version": "0.14.0",
-  "description": "Transforme un design en PSD à calques, en SVG Illustrator et en PDF fidèle, retravaille un PSD ou un PDF existant, remplit des modèles avec des fiches clients et apprend ton style. Hors ligne, sans installation. Projet communautaire, non officiel.",
+  "version": "0.15.0",
+  "description": "Transforme un design en PSD à calques, en SVG Illustrator et en PDF fidèle, retravaille un PSD ou un PDF existant, remplit des modèles avec des fiches clients, apprend ton style et décline un design pour chaque réseau. Hors ligne, sans installation. Projet communautaire, non officiel.",
   "author": {
     "name": "Majestymousto",
     "url": "https://github.com/Majestymousto"

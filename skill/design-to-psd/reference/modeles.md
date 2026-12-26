@@ -73,6 +73,8 @@ Photo values: `"photo": "plage.jpg"` or `{ "fichier": "plage.jpg", "cadrage": "h
 }
 ```
 
+- Optional fields used by the publier-reseaux skill for the texts of the posts: `ton`, `hashtags`, `liens`, `publier_sur`, `regles`, `ecriture`. This skill never changes them: replacing a sheet with `--remplacer` keeps the ones the new sheet does not give.
+- `logo` can also be a `data:` URI, so one JSON file can hold the whole sheet.
 - Fields named `nom`, `entreprise`, `telephone`, `adresse`, `email`, `site`, `slogan`, `logo`, `instagram`, `facebook`, `tiktok`, `whatsapp`, `linkedin`, `x` take the sheet's value when the data JSON has none. The data JSON always wins.
 - In a template, `data-couleur="principale"` (fill, or `stop-color` on a gradient `<stop>`), `data-couleur-trait="…"` (stroke) and `data-police="titre"` (font family, on a text layer) mark what a sheet changes. Roles: `principale`, `secondaire`, `texte`, `fond` (any other name works too).
 - A font that is neither embedded nor given as a file is not used (reported); the template's font stays. The closest weight the font really has is used.

@@ -24,5 +24,6 @@ English aliases: `analyze-style --name … --add`, `styles`, `style`.
 1. Read it: `style "<name>"`.
 2. **"Mes règles" come first.** They are the user's explicit wishes and win over everything measured.
 3. Then follow the measured habits: title and body fonts and weights, capitals for titles if that is the habit, the title/body ratio, the colours by role (background, main, accent, text), dark or light backgrounds, alignment, margins, rounded or square corners, shadows and gradients only if the user uses them.
-4. Change only what the user asks for in this request. If the request contradicts the style ("this time in pastel"), the request wins for this design.
-5. For a template, `--style` applies the colours and the embedded fonts like a client sheet. With `--client` too, the client's colours and fonts win and the style fills the gaps.
+4. **Identity, not composition.** Take the colours, fonts, logo treatment, tone and recurring details from the references, never their layout. A new design must not repeat the arrangement of a reference (where the photo, title, boxes and footer sit), even with new photos and new words. Compare with each reference before export and redesign any look-alike. Only an explicit "reproduis ce design" / "refais celui-ci" allows the same layout.
+5. Change only what the user asks for in this request. If the request contradicts the style ("this time in pastel"), the request wins for this design.
+6. For a template, `--style` applies the colours and the embedded fonts like a client sheet. With `--client` too, the client's colours and fonts win and the style fills the gaps.

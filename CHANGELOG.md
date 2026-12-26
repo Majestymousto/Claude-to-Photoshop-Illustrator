@@ -2,6 +2,19 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les versions suivent [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.15.0] — 2026-12-26
+
+### Ajouté
+
+- **Décliner un design par réseau** : `decliner` recompose un SVG, un PSD ou un PDF en portrait (1080 × 1350), story (1080 × 1920), paysage (1600 × 900) ou carré. Les photos ne sont jamais déformées, les bandeaux restent au bord, les textes restent modifiables, et rien de lisible ne passe sous les boutons des stories. Une image à plat est posée entière sur un fond flou. La commande signale ce qui sort, se chevauche, devient petit ou peu lisible (`reference/decliner.md`).
+- **Fiche client partagée avec le skill publier-reseaux** : ton, hashtags, liens, règles et style d'écriture. Remplacer une fiche garde ces champs.
+
+## [0.14.1] — 2026-12-25
+
+### Modifié
+
+- **Règle : ne jamais recopier une mise en page.** Les designs d'inspiration donnent l'identité (couleurs, polices, logo, ton, détails récurrents), jamais la composition. Chaque nouveau design a sa propre disposition, et Claude compare avec les références avant d'exporter (SKILL.md, `reference/style.md`). Seule une demande explicite de reproduction permet de reprendre la même mise en page.
+
 ## [0.14.0] — 2026-12-25
 
 ### Ajouté

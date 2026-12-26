@@ -81,3 +81,7 @@ If the user has both the PDF and an image of the same document, use the PDF: its
 | Colours | RGB (sRGB), no CMYK conversion |
 
 Photopea's own PDF export replaces fonts (Helvetica) or turns text into drawings: use `--pdf`. If a PDF must come from Photopea anyway: tick "vectorize text", untick "rasterize all", margin 0.
+
+## Other formats (`decliner`)
+
+The layout is computed from the position of the layers, not from their meaning: check every picture. A flat PNG or JPEG cannot be recomposed. A layer with a clip path, a filter or a rotation is moved as one block.
