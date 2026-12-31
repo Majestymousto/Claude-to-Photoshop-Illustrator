@@ -12,7 +12,7 @@ Tu demandes un visuel à Claude (affiche, flyer, publication 1080 × 1080, story
 
 ## État du projet
 
-Version 0.15.0 : le skill est utilisable. La version 1.0 sortira après la recette manuelle complète.
+Version 0.16.0 : le skill est utilisable. La version 1.0 sortira après la recette manuelle complète.
 
 | Phase | Contenu | État |
 |---|---|---|
@@ -109,6 +109,14 @@ Donne à Claude tes anciens designs ou ceux qui t'inspirent (SVG, PSD, PDF, PNG,
 node skill/design-to-psd/scripts/export.mjs analyser-style ancien1.psd ancien2.pdf inspiration.jpg --nom "Mon style" --note "Titres toujours en gras"
 node skill/design-to-psd/scripts/export.mjs remplir promo --donnees valeurs.json --style "Mon style"
 ```
+
+**Il apprend à chaque retour.** Quand tu dis « j'aime le premier » ou « non, pas celui-là », Claude le note dans ton style, par type de visuel (vœux, citation, événement…), et s'en sert la fois suivante :
+
+```bash
+node skill/design-to-psd/scripts/export.mjs retour "Mon style" affiche.psd --verdict retenu --type "voeux" --idee "grande année et groupe qui rit"
+```
+
+Le style est rangé dans ton dossier personnel (`--dossier`), jamais dans le skill ni sur GitHub. Là où ce dossier n'est pas conservé d'une discussion à l'autre, joins le fichier `styles/<nom>.json`.
 
 Détails : [reference/style.md](skill/design-to-psd/reference/style.md).
 

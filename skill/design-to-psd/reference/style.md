@@ -13,11 +13,27 @@ node SKILL_DIR/scripts/export.mjs style "Mon style"                             
 node SKILL_DIR/scripts/export.mjs remplir promo --donnees v.json --style "Mon style"     # a template in this style
 ```
 
-English aliases: `analyze-style --name … --add`, `styles`, `style`.
+English aliases: `analyze-style --name … --add`, `styles`, `style`, `feedback … --verdict kept|rejected|fix --idea … --remark … --forget …`.
 
 - Inputs: SVG (convention or imported), PSD and PDF (read as layers: real fonts, sizes, colours), PNG and JPEG (colours only). For a picture, **look at it yourself** and add what you see as rules with `--note` (layout, mood, type of photos, use of white space…).
 - Without `--ajouter`, the designs given replace the ones learnt before; rules are always kept. Several styles can live side by side (one per client, one for social media, one for print…).
 - Profiles are saved in the user's own folder, `styles/<name>.md` (readable, the user can edit the rules there) and `styles/<name>.json`. Same folder as templates and client sheets (`--dossier`, default `~/design-to-psd`), never inside the skill.
+
+## Learning from each reaction
+
+```bash
+node SKILL_DIR/scripts/export.mjs retour "Mon style" a.psd b.psd --verdict retenu --type "citation" --idee "phrase courte sur fond uni"
+node SKILL_DIR/scripts/export.mjs retour "Mon style" c.psd --verdict refuse --type "citation" --remarque "trop chargé"
+node SKILL_DIR/scripts/export.mjs retour "Mon style" d.psd --verdict corriger --remarque "la photo est coupée" --note "Personnes toujours entières"
+node SKILL_DIR/scripts/export.mjs retour "Mon style" --oublier "fond sombre" --note "Fonds clairs"
+```
+
+- `retenu`: the design is measured with the others, so the fonts, colours and margins of the profile move towards what the user really picks. Give the PSD or SVG rather than the PNG (a PNG only teaches colours).
+- `refuse`: never measured, and taken out of the measured designs if it was there. `corriger`: only noted.
+- A new verdict on the same file name replaces the old one and keeps its remarks. Use a new file name for a new version of a design.
+- `--type`: reuse the same word for the same kind of design; the profile groups by it.
+- `--oublier` removes the one rule containing these words; if several match, it lists them and changes nothing.
+- The files live in the user's own folder. Where that folder is not kept between conversations (claude.ai outside a project), give the user `styles/<name>.json` and ask them to attach it next time, or to add it to their project's files.
 
 ## How to use a profile
 

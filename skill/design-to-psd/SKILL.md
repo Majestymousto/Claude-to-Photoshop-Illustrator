@@ -119,6 +119,24 @@ Client sheets are shared with the publier-reseaux skill, which writes the texts 
 
 ## 6. Learn and follow the user's style
 
+The goal: the more designs you make together, the less the user has to explain. Do steps 1 and 3 **every time, without being asked**.
+
+1. **Before any design**, find the user's folder (section 5; in a shared project, look there first for `styles/`), run `styles`, and read the style of the brand concerned with `style "<name>"`. The request only needs a subject ("a post for 8 March"): take format, tone, fonts, colours, recurring details and the kind of picture from the style. Ask only for facts you cannot know (a date, a price), never for a preference the style already answers.
+2. **Look at the same kind of design** in the style (greetings, quote, event…): start from what was kept, avoid what was rejected. Nothing yet for this kind: use the rules and the habits, and offer 2 or 3 clearly different directions, so the choice teaches something.
+3. **After each reaction** ("I like the first", "no", "the title is cut", a list of the ones they picked), record it at once:
+
+```bash
+node SKILL_DIR/scripts/export.mjs retour "Ma marque" a.psd b.psd --verdict retenu --type "voeux" --idee "grande année derrière un groupe qui rit"
+node SKILL_DIR/scripts/export.mjs retour "Ma marque" c.psd --verdict refuse --type "voeux" --idee "fond dégradé sans photo" --remarque "ce n'est pas bon"
+node SKILL_DIR/scripts/export.mjs retour "Ma marque" --note "Jamais de personne coupée"      # a rule for every design
+```
+
+   `--verdict`: `retenu`, `refuse` or `corriger`. `--remarque` is the user's own words; `--idee` is your one-line description. The style is created if it does not exist. Silence is not approval: record only what the user said. A remark about one design stays a `--remarque`; it becomes a `--note` when the user states it as a rule or makes it twice. When a wish contradicts an old rule, remove that one with `--oublier "words of the rule"`. Then tell the user in one line what you learnt, so they can correct it.
+
+Styles, client sheets and the user's designs are private. Never put them in the skill folder or in a public repository.
+
+### Learn from designs the user gives
+
 When the user gives designs they made or like ("voilà mes anciens designs", "inspire-toi de ça", "garde mon style"), build a style profile, then use it for their next designs. Full reference: `reference/style.md`.
 
 ```bash

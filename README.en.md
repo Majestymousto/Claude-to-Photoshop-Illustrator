@@ -12,7 +12,7 @@ Ask Claude for a visual (poster, flyer, 1080 × 1080 post, story, YouTube thumbn
 
 ## Status
 
-Version 0.15.0: the skill works. Version 1.0 will follow the full manual test pass (Photoshop, Illustrator, Inkscape, GIMP, three Claude surfaces), see [docs/recette.md](docs/recette.md).
+Version 0.16.0: the skill works. Version 1.0 will follow the full manual test pass (Photoshop, Illustrator, Inkscape, GIMP, three Claude surfaces), see [docs/recette.md](docs/recette.md).
 
 ## Install
 
@@ -55,7 +55,7 @@ Only what you ask for:
 
 ## Your style
 
-Give Claude designs you made or like (SVG, PSD, PDF, PNG, JPG) and your rules: it builds a **style profile** (fonts, weights, capitals, title/body ratio, colours, alignment, margins, corners, shadows) and uses it for your next designs and templates. Your rules always come first. Details: [reference/style.md](skill/design-to-psd/reference/style.md).
+Give Claude designs you made or like (SVG, PSD, PDF, PNG, JPG) and your rules: it builds a **style profile** (fonts, weights, capitals, title/body ratio, colours, alignment, margins, corners, shadows) and uses it for your next designs and templates. Your rules always come first. It also learns from every reaction: what you keep, reject or want changed is recorded by kind of design with the `retour` command, and used next time. Details: [reference/style.md](skill/design-to-psd/reference/style.md).
 
 ## Your brand, your fonts
 

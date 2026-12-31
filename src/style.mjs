@@ -68,7 +68,8 @@ export function analyzeDesign(svgText, scene, { render, file, kind }) {
   return {
     file: basename(file), kind, width: W, height: H,
     palette: palette(full), texts: t, margins,
-    radius: radii.length ? Math.round(median(radii.map((r) => r / Math.min(W, H) * 1000))) / 1000 : 0,
+    // An imported PSD has its rounded shapes, shadows and gradients as pixels: unknown, not absent.
+    radius: radii.length ? Math.round(median(radii.map((r) => r / Math.min(W, H) * 1000))) / 1000 : kind === 'psd' ? null : 0,
     shadows: effects.filter((e) => /shadow|filter|blur/.test(e)).length, gradients: effects.filter((e) => /gradient/.test(e)).length,
   };
 }
@@ -161,6 +162,62 @@ export function styleAsSheet(profile) {
   return { couleurs, polices };
 }
 
+// ---------- feedback: what the user kept, rejected or wants changed ----------
+
+export const VERDICTS = {
+  retenu: 'retenu', garde: 'retenu', valide: 'retenu', kept: 'retenu',
+  refuse: 'refuse', rejete: 'refuse', rejected: 'refuse',
+  corriger: 'corriger', 'a-corriger': 'corriger', fix: 'corriger',
+};
+
+/**
+ * Adds one piece of feedback to a profile. The latest verdict on a design replaces the earlier one
+ * (its remarks stay). Kept designs join the measured ones; a rejected design leaves them.
+ */
+export function addFeedback(profile, { files, measured, verdict, type, idee, remarque, date }) {
+  let sources = profile?.sources || [], retours = profile?.retours || [];
+  if (verdict === 'retenu') sources = [...sources.filter((s) => !measured.some((m) => m.file === s.file)), ...measured];
+  if (verdict === 'refuse') sources = sources.filter((s) => !files.includes(s.file));
+  const entry = (design) => {
+    const old = design && retours.find((e) => e.design === design);
+    const remarques = [...new Set([...(old?.remarques || []), remarque?.trim()].filter(Boolean))];
+    return { design: design || null, verdict, type: type?.trim() || old?.type || null, idee: idee?.trim() || old?.idee || null, remarques, date };
+  };
+  const added = files.length ? files.map(entry) : [entry(null)];
+  retours = [...retours.filter((e) => !e.design || !files.includes(e.design)), ...added];
+  return { sources, retours };
+}
+
+/** Removes the one rule that contains `query`. With none or several matches, nothing is removed. */
+export function forgetRule(notes, query) {
+  const q = String(query || '').trim().toLocaleLowerCase('fr');
+  const exact = notes.filter((n) => n.toLocaleLowerCase('fr') === q);
+  const found = exact.length ? exact : q ? notes.filter((n) => n.toLocaleLowerCase('fr').includes(q)) : [];
+  return found.length === 1 ? { notes: notes.filter((n) => n !== found[0]), found } : { notes: null, found };
+}
+
+const SHOWN = 12; // latest entries shown per verdict and kind of design; the .json keeps everything
+function feedbackMarkdown(retours, en) {
+  if (!retours?.length) return [];
+  const L = ['', en ? '## What was kept and rejected, by kind of design' : '## Ce qui a été retenu et refusé, par type de visuel'];
+  const groups = new Map();
+  for (const e of retours) { const k = slug(e.type || ''); if (!groups.has(k)) groups.set(k, { title: e.type || (en ? 'No kind given' : 'Sans type'), list: [] }); groups.get(k).list.push(e); }
+  const labels = en ? { retenu: 'Kept', refuse: 'Rejected', corriger: 'To change' } : { retenu: 'Retenu', refuse: 'Refusé', corriger: 'À corriger' };
+  for (const g of groups.values()) {
+    L.push('', `### ${g.title}`, '');
+    for (const v of ['retenu', 'refuse', 'corriger']) {
+      const all = g.list.filter((e) => e.verdict === v);
+      for (const e of all.slice(-SHOWN)) {
+        const head = [e.design, e.idee].filter(Boolean).join(en ? ': ' : ' : ');
+        const said = e.remarques.map((x) => (en ? `“${x}”` : `« ${x} »`)).join(', ');
+        L.push(`- **${labels[v]}** (${e.date})${en ? ':' : ' :'} ${[head, said].filter(Boolean).join('. ')}`);
+      }
+      if (all.length > SHOWN) L.push(en ? `- … and ${all.length - SHOWN} older one(s) (${labels[v].toLowerCase()}), in the .json file` : `- … et ${all.length - SHOWN} plus ancien(s) (${labels[v].toLowerCase()}), dans le fichier .json`);
+    }
+  }
+  return L;
+}
+
 // ---------- storage ----------
 
 export function stylePaths(library, name) {
@@ -202,6 +259,7 @@ export function styleMarkdown(profile, lang = 'fr') {
   L.push(en ? `Learnt from ${s.designs} design(s)${s.pictures ? `, ${s.pictures} of them pictures (colours only; Claude looks at them for the rest)` : ''}. Updated ${profile.updated}.` : `Appris à partir de ${s.designs} design(s)${s.pictures ? `, dont ${s.pictures} image(s) (couleurs seulement ; Claude les regarde pour le reste)` : ''}. Mis à jour le ${profile.updated}.`, '');
   L.push(en ? '## My rules (always first)' : '## Mes règles (toujours en priorité)', '');
   if (profile.notes.length) for (const n of profile.notes) L.push(`- ${n}`); else L.push(en ? '- (none yet: add some with --note "…")' : '- (aucune pour l’instant : ajoute-les avec --note "…")');
+  L.push(...feedbackMarkdown(profile.retours, en));
   L.push('', en ? '## Fonts' : '## Polices', '');
   if (f.title) L.push(en ? `- Titles: ${fontLine(f.title)}${f.title.upper ? `, in CAPITALS in ${f.title.upper} design(s) out of ${f.title.of}` : ', not in capitals'}.` : `- Titres : ${fontLine(f.title)}${f.title.upper ? `, en MAJUSCULES dans ${f.title.upper} design(s) sur ${f.title.of}` : ', pas en majuscules'}.`);
   if (f.body) L.push(en ? `- Body text: ${fontLine(f.body)}.` : `- Texte courant : ${fontLine(f.body)}.`);
@@ -226,6 +284,8 @@ export function styleMarkdown(profile, lang = 'fr') {
   for (const d of profile.sources) L.push(`- ${d.file} (${d.kind}, ${d.width}×${d.height})`);
   L.push('', en ? '## How Claude uses it' : '## Comment Claude s’en sert', '');
   L.push(en ? '- New design: follow “My rules” first, then the fonts, colours, proportions and margins above. Change only what the user asks.' : '- Nouveau design : suivre d’abord « Mes règles », puis les polices, couleurs, proportions et marges ci-dessus. Ne changer que ce que l’utilisateur demande.');
+  L.push(en ? '- Same kind of design as one above: start from what was kept, avoid what was rejected, and find a new layout.' : '- Même type de visuel que ci-dessus : partir de ce qui a été retenu, éviter ce qui a été refusé, et trouver une nouvelle mise en page.');
+  L.push(en ? '- After each reaction from the user: record it with `retour`, without being asked.' : '- Après chaque réaction de l’utilisateur : l’enregistrer avec `retour`, sans attendre qu’il le demande.');
   L.push(en ? `- Template: \`remplir <template> --style "${profile.nom}"\` applies these colours and fonts (a client sheet given with --client wins).` : `- Modèle : \`remplir <modèle> --style "${profile.nom}"\` applique ces couleurs et polices (une fiche client donnée avec --client passe avant).`);
   return L.join('\n') + '\n';
 }

@@ -6,7 +6,7 @@ import { join, dirname, basename, extname, resolve } from 'node:path';
 import { locateAssets, fontSet, runExport, parseArgs } from './cli.mjs';
 import { importPsd } from './import-psd.mjs';
 import { initPdfium, importPdf } from './import-pdf.mjs';
-import { analyzeDesign, analyzePicture, summarize, saveStyle, loadStyle, listStyles, styleAsSheet, styleMarkdown } from './style.mjs';
+import { analyzeDesign, analyzePicture, summarize, saveStyle, loadStyle, listStyles, styleAsSheet, styleMarkdown, VERDICTS, addFeedback, forgetRule } from './style.mjs';
 import { initRenderer, renderSvgText } from './render.mjs';
 import { validateSvg } from './validate.mjs';
 import { parseXml, parsePx } from './svg-utils.mjs';
@@ -23,6 +23,7 @@ export const TEMPLATE_COMMANDS = {
   clients: 'clients',
   'enregistrer-client': 'saveClient', 'save-client': 'saveClient',
   'analyser-style': 'analyzeStyle', 'analyze-style': 'analyzeStyle',
+  retour: 'feedback', feedback: 'feedback',
   styles: 'styles', style: 'showStyle',
 };
 
@@ -30,13 +31,18 @@ const VALUE_OPTS = new Set(['--out', '--name', '--lang', '--fonts', '--font', '-
 
 /** Takes the template options out of argv; the rest goes to the normal option parser. */
 function splitArgs(argv) {
-  const x = { data: null, client: null, dossier: null, replace: false, noFix: false, style: null, notes: [], add: false, files: [] };
+  const x = { data: null, client: null, dossier: null, replace: false, noFix: false, style: null, notes: [], add: false, files: [], verdict: null, type: null, idea: null, remark: null, forget: [] };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--donnees' || a === '--data') x.data = argv[++i];
     else if (a === '--style') x.style = argv[++i];
     else if (a === '--note') x.notes.push(argv[++i]);
+    else if (a === '--verdict') x.verdict = argv[++i];
+    else if (a === '--type') x.type = argv[++i];
+    else if (a === '--idee' || a === '--idea') x.idea = argv[++i];
+    else if (a === '--remarque' || a === '--remark') x.remark = argv[++i];
+    else if (a === '--oublier' || a === '--forget') x.forget.push(argv[++i]);
     else if (a === '--ajouter' || a === '--add') x.add = true;
     else if (!a.startsWith('-')) { x.files.push(a); if (x.files.length === 1) rest.push(a); }
     else if (VALUE_OPTS.has(a)) { rest.push(a, argv[++i]); }
@@ -77,6 +83,11 @@ const T = {
     styleScanned: (f) => `${f} : PDF scanné, seules ses couleurs sont lues`,
     styleSaved: (f, n, d) => `Style enregistré : ${f} (${d} design(s), ${n} règle(s))`,
     stylesTitle: 'Styles',
+    badVerdict: (v) => `--verdict attend retenu, refuse ou corriger${v ? ` (reçu : ${v})` : ''}.`,
+    feedbackNothing: 'Donne le design concerné, ou décris-le avec --idee "…", ou écris la remarque avec --remarque "…".',
+    feedbackSaved: (f, k, r, n) => `Retour enregistré : ${f} (${k} retenu(s), ${r} refusé(s), ${n} règle(s))`,
+    forgetNone: (q) => `Aucune règle ne contient « ${q} ».`,
+    forgetMany: (q, l) => `Plusieurs règles contiennent « ${q} », précise laquelle : ${l.join(' | ')}`,
   },
   en: {
     libraryInSkill: (d) => `The folder ${d} is inside the skill folder: it would be erased by an update. Choose your own folder with --library (for example ~/design-to-psd).`,
@@ -104,6 +115,11 @@ const T = {
     styleScanned: (f) => `${f}: scanned PDF, only its colours are read`,
     styleSaved: (f, n, d) => `Style saved: ${f} (${d} design(s), ${n} rule(s))`,
     stylesTitle: 'Styles',
+    badVerdict: (v) => `--verdict expects kept, rejected or fix${v ? ` (got: ${v})` : ''}.`,
+    feedbackNothing: 'Give the design, or describe it with --idea "…", or write the remark with --remark "…".',
+    feedbackSaved: (f, k, r, n) => `Feedback saved: ${f} (${k} kept, ${r} rejected, ${n} rule(s))`,
+    forgetNone: (q) => `No rule contains “${q}”.`,
+    forgetMany: (q, l) => `Several rules contain “${q}”, say which one: ${l.join(' | ')}`,
   },
 };
 
@@ -142,6 +158,38 @@ const CLIENT_PROBLEMS = {
 function readJson(file, t) {
   if (!existsSync(file)) return { error: t.noData(file) };
   try { return loadValues(file); } catch (e) { return { error: t.badJson(file, e.message) }; }
+}
+
+/** Reads designs (SVG, PSD, PDF, PNG, JPG) and measures each one for a style profile. */
+async function readDesigns(files, assets, o, t) {
+  const { fonts } = fontSet(assets, o);
+  await initRenderer(readFileSync(assets.wasm), fonts.buffers);
+  const render = (svg) => { const { root } = parseXml(svg); const W = parsePx(root?.getAttribute('width')) || 1000, H = parsePx(root?.getAttribute('height')) || 1000; return renderSvgText(svg, Math.min(1, 720 / Math.max(W, H))); };
+  const sources = [], problems = [];
+  for (const file of files) {
+    if (!existsSync(file)) { problems.push(t.noData(file)); continue; }
+    const ext = extname(file).toLowerCase();
+    const bytes = new Uint8Array(readFileSync(file));
+    let svg = null, kind2 = ext.slice(1);
+    try {
+      if (ext === '.svg') svg = Buffer.from(bytes).toString('utf8');
+      else if (ext === '.psd') svg = importPsd(bytes, { fontsList: fonts.list }).svg;
+      else if (ext === '.pdf') {
+        await initPdfium(readFileSync(assets.pdfium));
+        const r = importPdf(bytes, { fontsList: fonts.list, page: o.page, dpi: 72 });
+        if (r.scanned) { const p = analyzePicture(r.composite, { render, file }); if (p) { p.kind = 'pdf'; sources.push(p); } problems.push(t.styleScanned(file)); continue; }
+        svg = r.svg;
+      } else if (['.png', '.jpg', '.jpeg'].includes(ext)) {
+        const p = analyzePicture(bytes, { render, file });
+        if (p) sources.push(p); else problems.push(t.styleBadFile(file));
+        continue;
+      } else { problems.push(t.styleBadFile(file)); continue; }
+    } catch (e) { problems.push(`${file} : ${e.message}`); continue; }
+    const v = validateSvg(svg, { fonts: fonts.list, lang: o.lang });
+    if (!v.scene) { problems.push(t.styleBadFile(file)); continue; }
+    sources.push(analyzeDesign(svg, v.scene, { render, file, kind: kind2 }));
+  }
+  return { fonts, sources, problems };
 }
 
 export async function runTemplateCommand(cmd, argv) {
@@ -199,44 +247,49 @@ export async function runTemplateCommand(cmd, argv) {
     if (!name) { console.error(t.styleNeedsName); return 2; }
     const prev = loadStyle(library, name);
     if (!x.files.length && !x.notes.length) { console.error(t.styleNothing); return 2; }
-    const { fonts } = fontSet(assets, o);
-    await initRenderer(readFileSync(assets.wasm), fonts.buffers);
-    const render = (svg) => { const { root } = parseXml(svg); const W = parsePx(root?.getAttribute('width')) || 1000, H = parsePx(root?.getAttribute('height')) || 1000; return renderSvgText(svg, Math.min(1, 720 / Math.max(W, H))); };
-    const sources = [], problems = [];
-    for (const file of x.files) {
-      if (!existsSync(file)) { problems.push(t.noData(file)); continue; }
-      const ext = extname(file).toLowerCase();
-      const bytes = new Uint8Array(readFileSync(file));
-      let svg = null, kind2 = ext.slice(1);
-      try {
-        if (ext === '.svg') svg = Buffer.from(bytes).toString('utf8');
-        else if (ext === '.psd') svg = importPsd(bytes, { fontsList: fonts.list }).svg;
-        else if (ext === '.pdf') {
-          await initPdfium(readFileSync(assets.pdfium));
-          const r = importPdf(bytes, { fontsList: fonts.list, page: o.page, dpi: 72 });
-          if (r.scanned) { const p = analyzePicture(r.composite, { render, file }); if (p) { p.kind = 'pdf'; sources.push(p); } problems.push(t.styleScanned(file)); continue; }
-          svg = r.svg;
-        } else if (['.png', '.jpg', '.jpeg'].includes(ext)) {
-          const p = analyzePicture(bytes, { render, file });
-          if (p) sources.push(p); else problems.push(t.styleBadFile(file));
-          continue;
-        } else { problems.push(t.styleBadFile(file)); continue; }
-      } catch (e) { problems.push(`${file} : ${e.message}`); continue; }
-      const v = validateSvg(svg, { fonts: fonts.list, lang: o.lang });
-      if (!v.scene) { problems.push(t.styleBadFile(file)); continue; }
-      sources.push(analyzeDesign(svg, v.scene, { render, file, kind: kind2 }));
-    }
+    const { fonts, sources, problems } = await readDesigns(x.files, assets, o, t);
     const keep = prev && (x.add || !x.files.length) ? prev.sources.filter((p) => !sources.some((n) => n.file === p.file)) : [];
     const all = [...keep, ...sources];
     const notes = [...new Set([...(prev?.notes || []), ...x.notes.map((n) => n.trim()).filter(Boolean)])];
     if (!all.length && !notes.length) { for (const p of problems) console.error(`- ${p}`); console.error(t.styleNothing); return 1; }
-    const profile = { nom: prev?.nom || name, updated: new Date().toISOString().slice(0, 10), notes, sources: all, summary: summarize(all, fonts.list) };
+    const profile = { nom: prev?.nom || name, updated: new Date().toISOString().slice(0, 10), notes, sources: all, retours: prev?.retours || [], summary: summarize(all, fonts.list) };
     const paths = saveStyle(library, profile, o.lang);
     if (o.json) { out({ ok: true, file: paths.md, json: paths.json, problems, profile }); return 0; }
     out(t.styleSaved(paths.md, notes.length, all.length));
     for (const p of problems) out(`  ! ${p}`);
     out('');
     out(styleMarkdown(profile, o.lang));
+    return 0;
+  }
+
+  // What the user kept, rejected or wants changed. Kept designs are measured, rejected ones never are.
+  if (kind === 'feedback') {
+    const name = o.name || x.files[0];
+    const files = o.name ? x.files : x.files.slice(1);
+    if (!name) { console.error(t.styleNeedsName); return 2; }
+    const verdict = VERDICTS[slug(x.verdict || '')];
+    const only = !x.verdict && (x.notes.length || x.forget.length) && !files.length && !x.idea && !x.remark; // rules alone
+    if (!verdict && !only) { console.error(t.badVerdict(x.verdict)); return 2; }
+    if (!only && !files.length && !x.idea && !x.remark) { console.error(t.feedbackNothing); return 2; }
+    const absent = files.filter((f) => !existsSync(f));
+    if (absent.length) { for (const f of absent) console.error(t.noData(f)); return 2; }
+    const prev = loadStyle(library, name);
+    let notes = prev?.notes || [];
+    for (const q of x.forget) {
+      const f = forgetRule(notes, q);
+      if (!f.notes) { console.error(f.found.length ? t.forgetMany(q, f.found) : t.forgetNone(q)); return 2; }
+      notes = f.notes;
+    }
+    notes = [...new Set([...notes, ...x.notes.map((n) => n.trim()).filter(Boolean)])];
+    const { fonts, sources, problems } = await readDesigns(verdict === 'retenu' ? files : [], assets, o, t);
+    const next = only ? { sources: prev?.sources || [], retours: prev?.retours || [] }
+      : addFeedback(prev, { files: files.map((f) => basename(f)), measured: sources, verdict, type: x.type, idee: x.idea, remarque: x.remark, date: new Date().toISOString().slice(0, 10) });
+    const profile = { nom: prev?.nom || name, updated: new Date().toISOString().slice(0, 10), notes, ...next, summary: summarize(next.sources, fonts.list) };
+    const paths = saveStyle(library, profile, o.lang);
+    if (o.json) { out({ ok: true, file: paths.md, json: paths.json, problems, profile }); return 0; }
+    const count = (v) => profile.retours.filter((e) => e.verdict === v).length;
+    out(t.feedbackSaved(paths.md, count('retenu'), count('refuse'), notes.length));
+    for (const p of problems) out(`  ! ${p}`);
     return 0;
   }
 

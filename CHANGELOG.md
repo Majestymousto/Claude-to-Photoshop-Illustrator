@@ -2,6 +2,13 @@
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les versions suivent [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.16.0] — 2026-12-31
+
+### Ajouté
+
+- **Le style s'enrichit à chaque retour** : la commande `retour` enregistre ce que tu retiens, refuses ou fais corriger, par type de visuel (vœux, citation, événement…), avec tes mots. Un design retenu est mesuré avec les autres ; un design refusé n'influence jamais les polices ni les couleurs apprises. `--oublier` retire une règle qui ne vaut plus.
+- **Claude le fait de lui-même** : il lit le style avant chaque design et note chaque réaction, sans qu'on le demande (SKILL.md, `reference/style.md`).
+
 ## [0.15.0] — 2026-12-26
 
 ### Ajouté
